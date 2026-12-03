@@ -8,7 +8,7 @@
 <style>:root{padding-top:env(safe-area-inset-top,0px)}body{margin:0;font-size:14px}img{max-width:100%}[hidden]{display:none!important}</style>
 </head><body>
 <script>
-window.GEGE_V = 18; window.GEGE_NATIVO = 3; window.GEGE_NOME = '2.7';
+window.GEGE_V = 19; window.GEGE_NATIVO = 3; window.GEGE_NOME = '2.8';
 (function () {
   try {
     if (window.__gegeAtual) return;
@@ -1282,7 +1282,11 @@ async function lerPDF(buf, senha, ref, origem) {
     for (const i of its) { if (y0 === null || Math.abs(i.y - y0) > 2.5) { flush(); y0 = i.y; } cur.push(i); }
     flush();
   }
-  return extrairTabela(pags, ref) || (!ehExtrato(origem) && extrairFatura(pags, ref)) || extrairPDF(linhas, ref, origem);
+  const tab = extrairTabela(pags, ref); if (tab) return tab;
+  const ftr = !ehExtrato(origem) && extrairFatura(pags, ref); if (ftr) return ftr;
+  const texto = linhas.join(' '), extratoDetectado = !ehExtrato(origem) && !/fatura|cart[aã]o de cr[eé]d|limite (total|dispon)|pagamento m[ií]nimo/i.test(texto);
+  if (extratoDetectado) { const r = extrairPDF(linhas, ref, 'conta-outro'); if (r.length) { r.tabela = true; r.banco = (EMISSOR.find(([, re]) => re.test(texto)) || ['outro'])[0]; return r; } }
+  return extrairPDF(linhas, ref, origem);
 }
 async function abrirPDF(senha) {
   const I = $ed._c; if (!I || !I.pdf) return;
@@ -1308,6 +1312,7 @@ async function lerArquivo(file) {
     if (!I.txs.length) erro('Não achei lançamentos na planilha. Em cada linha, coloque a descrição e, na coluna da frente, o valor.');
     else if (I.brutos.livre) toast('📗 Li a planilha: descrição e valor da frente. Sem data, entram no mês escolhido acima. Salário e rendas viram entradas; o resto, despesas.'); return; }
   try { t = new TextDecoder('utf-8', { fatal: true }).decode(buf); } catch (e) { t = new TextDecoder('windows-1252').decode(buf); }
+  if (/<OFX|<STMTTRN/i.test(t) && !ehExtrato(I.origem) && /<BANKACCTFROM/i.test(t) && !/<CCACCTFROM/i.test(t)) { const bk = (EMISSOR.find(([, re]) => re.test(t)) || ['outro'])[0], o = 'conta-' + bk; I.origem = ORIGENS.some((x) => x[0] === o) ? o : 'conta-outro'; I.mes = ''; toast('🏦 Esse arquivo é de conta corrente: + vira entrada e − vira despesa.'); }
   I.brutos = /<OFX|<STMTTRN/i.test(t) ? lerOFX(t) : lerCSV(t); I.nome = file.name;
   if (!ehExtrato(I.origem) && !I.mes) I.mes = st.mes;
   montarImp(I); impForm();

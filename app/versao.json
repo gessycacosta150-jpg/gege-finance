@@ -1,1 +1,1 @@
-{"v": 18, "nativo": 3, "nome": "2.7", "novidades": "Versão 2.7: na aba Entradas, a lista de recebidos já vem aberta (antes ficava fechada e parecia que as entradas não apareciam). Inclui ir para o mês certo depois de importar."}
+{"v": 19, "nativo": 3, "nome": "2.8", "novidades": "Versão 2.8: importação confia no sinal: + vira entrada e − vira despesa agrupada. Se você escolher cartão mas o arquivo for extrato de conta (PDF sem fatura ou OFX de conta), o app troca sozinho para extrato da conta em vez de inverter os valores."}
