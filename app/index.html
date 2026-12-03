@@ -8,7 +8,7 @@
 <style>:root{padding-top:env(safe-area-inset-top,0px)}body{margin:0;font-size:14px}img{max-width:100%}[hidden]{display:none!important}</style>
 </head><body>
 <script>
-window.GEGE_V = 11; window.GEGE_NATIVO = 3; window.GEGE_NOME = '2.0';
+window.GEGE_V = 12; window.GEGE_NATIVO = 3; window.GEGE_NOME = '2.1';
 (function () {
   try {
     if (window.__gegeAtual) return;
@@ -73,7 +73,7 @@ h2{font-family:var(--font-d);font-weight:700;font-size:1.15rem;margin:0;line-hei
 .what strong{font-weight:600;overflow-wrap:anywhere}
 .what span{color:var(--muted);font-size:.86rem;overflow-wrap:anywhere}
 .val{text-align:right;font-variant-numeric:tabular-nums;font-weight:600;white-space:nowrap;display:flex;flex-direction:column;align-items:flex-end;gap:3px}
-.row.done strong,.row.done .val>span:first-child{color:var(--muted);text-decoration:line-through}
+.row.done strong,.row.done .val>span:first-child{color:var(--ok,#1f9d55);text-decoration:none}.row.done strong::before{content:'✓ ';font-weight:800}
 .pill{display:inline-block;border-radius:999px;padding:2px 10px;font-size:.78rem;font-weight:700;white-space:nowrap}
 .pill.ok{background:var(--ok-soft);color:var(--ok)}.pill.warn{background:var(--warn-soft);color:var(--warn)}.pill.bad{background:var(--bad-soft);color:var(--bad)}.pill.n{background:var(--panel2);color:var(--muted)}
 .empty{padding:22px 8px;text-align:center;color:var(--muted)}
@@ -170,7 +170,7 @@ h2{font-family:var(--font-d);font-weight:700;font-size:1.15rem;margin:0;line-hei
 .plano .ck{display:grid;gap:6px}
 .plano .ck label{display:flex;gap:10px;align-items:flex-start;padding:8px 10px;border-radius:12px;background:color-mix(in srgb,var(--line) 35%,transparent);cursor:pointer;line-height:1.35}
 .plano .ck label b{display:inline-grid;place-items:center;min-width:20px;height:20px;border-radius:50%;background:var(--accent);color:#fff;font-size:12px;margin-right:4px}
-.plano .ck label.feito span{text-decoration:line-through;opacity:.6}
+.plano .ck label.feito span{text-decoration:none;opacity:1;color:var(--ok,#1f9d55);font-weight:700}
 .plano .ck input{margin-top:3px;accent-color:var(--accent);width:18px;height:18px;flex:none}
 .plano .etapas h3{margin:6px 0 2px;font-size:15px}
 .estrategia .sinal small{line-height:1.35}
@@ -523,6 +523,7 @@ function telaConfig() {
     <p class="muted" style="margin:0">Soma dos limites salvos: <b>${brl(soma)}</b> · entradas previstas em ${nomeM(st.mes)}: <b>${brl(ent)}</b>${soma > ent && ent ? ' · os limites passam das entradas' : ''}</p></div>
   <div class="card"><h2>Seus dados</h2><p class="muted" style="margin:0">Ficam só neste celular, sem internet e sem servidor. Faça um backup de vez em quando: se o app for desinstalado ou os dados do navegador forem limpos, tudo some.</p>
     <div class="acts"><button class="btn ghost" data-act="bk-exp">⬇️ Salvar backup</button><button class="btn ghost" data-act="bk-imp">⬆️ Restaurar backup</button></div>
+    ${canWrite ? '<button class="btn danger wide" data-act="mes-limpar" style="margin-top:8px">🧹 Limpar o mês e recomeçar</button>' : ''}
     <input id="bk-file" type="file" accept=".json,application/json,application/octet-stream,text/plain" hidden></div>
   ${canWrite ? '<button class="btn wide" data-act="cfg-save">Salvar configurações</button>' : ''}`;
 }
@@ -586,7 +587,7 @@ function telaLista(tipo) {
   return titulo(tipo === 'entrada' ? 'Recebimentos' : 'Despesas', tipo === 'entrada' ? 'Suas entradas de dinheiro' : 'Contas a pagar e gastos do mês') + stepHtml() + (tipo === 'entrada' ? '' : recHtml(st.mes)) +
     `<input class="search" id="q" type="search" placeholder="${tipo === 'entrada' ? 'Buscar recebimento…' : 'Buscar despesa…'}" value="${esc(st.q)}" aria-label="Buscar">${canWrite && tipo !== 'entrada' ? '<p class="muted" style="margin:-6px 4px 0">💡 Segure o botão <b>Pagar</b> para pagar com outro valor ou adiar o vencimento.</p>' : ''}
     <div class="card"><div class="stats" style="grid-template-columns:repeat(${labs.length},minmax(0,1fr))">${labs.map(([k,l,c]) => `<button class="stat" data-act="filtro" data-k="${k}" aria-pressed="${st.filtro === k}"><b>${g[k].length}</b><span class="${c}">${brl(sum(g[k]))}</span><em>${l}</em></button>`).join('')}</div></div>
-    ${canWrite ? '<div class="g2"><button class="btn ghost" data-act="imp-open">📥 Importar extrato, fatura ou Excel</button><button class="btn ghost" data-act="xls-exp">📗 Exportar para Excel</button></div>' : '<button class="btn ghost wide" data-act="xls-exp">📗 Exportar para Excel</button>'}
+    ${canWrite ? '<div class="g2"><button class="btn ghost" data-act="imp-open">📥 Importar extrato, fatura ou Excel</button><button class="btn ghost" data-act="xls-exp">📗 Exportar para Excel</button></div><button class="btn ghost wide" data-act="mes-limpar">🧹 Limpar o mês e recomeçar</button>' : '<button class="btn ghost wide" data-act="xls-exp">📗 Exportar para Excel</button>'}
     ${dupHtml(tipo)}
     <div class="card"><div class="head"><h2>${tipo === 'entrada' ? 'Seus recebimentos' : 'Suas despesas'}</h2>${canWrite && all.length ? `<button class="link" data-act="sel-modo">${st.selMode ? 'Concluir' : '☑️ Selecionar'}</button>` : `<span class="muted">${all.length} ${all.length === 1 ? 'item' : 'itens'}</span>`}</div><div class="rows" id="lista">${listaHtml(tipo)}</div></div>
     ${selbarHtml(tipo)}`;
@@ -1118,7 +1119,7 @@ function montarImp(I) {
   I.pagExt = [];
   if (cartao) { const re = (EMISSOR.find(([k]) => k === I.origem) || [])[1], mesF = I.mes || st.mes;
     if (re) I.pagExt = lanc.filter((q) => q.imp && q.tipo !== 'entrada' && /^Extrato/.test(q.grupo || '') && (q.mes === mesF || q.mes === ant(mesF)) && re.test(q.desc) && PAG_CARTAO.test(q.desc)).map((q) => ({ id: q.id, desc: q.desc, valor: q.valor, data: q.venc || q.mes, on: true })); }
-  if (cartao && !I.brutos.tabela && brutos.filter((x) => x.v > 0).length > brutos.filter((x) => x.v < 0).length) brutos.forEach((x) => { x.v = -x.v; });
+  if (cartao && !I.brutos.tabela && !I.brutos.fatura && brutos.filter((x) => x.v > 0).length > brutos.filter((x) => x.v < 0).length) brutos.forEach((x) => { x.v = -x.v; });
   const vistos = new Map(), usados = new Set();
   I.txs = brutos.map((x) => {
     const base = I.origem + '|' + x.data + '|' + x.v.toFixed(2) + '|' + x.desc + '|' + x.fit, k = vistos.get(base) || 0; vistos.set(base, k + 1);
@@ -1237,6 +1238,30 @@ function extrairTabela(pags, ref) {
   out.tabela = true; out.banco = banco;
   return out;
 }
+function extrairFatura(pags, ref) {
+  // fatura de cartão em colunas (Bradesco): lê só a tabela da esquerda, coluna R$, ignora limites/taxas ao lado
+  const out = [], reV = /(\d{1,3}(?:\.\d{3})*,\d{2})\s*(-|−)?\s*$/;
+  for (const its of pags) {
+    const h = its.find((i) => /hist[oó]rico de lan[cç]amentos/i.test(i.s)); if (!h) continue;
+    const hR = its.find((i) => i.s.trim() === 'R$' && Math.abs(i.y - h.y) < 6), xmax = hR ? hR.x + hR.w + 10 : h.x + 300;
+    const xd = h.x - 25, xh = h.x - 5, xc = (its.find((i) => /^cidade$/i.test(i.s.trim()) && Math.abs(i.y - h.y) < 6) || { x: h.x + 135 }).x - 8;
+    const lado = its.filter((i) => i.x < xmax && i.y < h.y - 3).sort((a, b) => b.y - a.y || a.x - b.x);
+    const rows = []; let corte = null;
+    for (const i of lado) { if (/^\d{2}\/\d{2}$/.test(i.s.trim()) && i.x < xd + 30) rows.push({ y: i.y, d: i.s.trim(), its: [] }); }
+    for (const i of lado) { const r = rows.find((q) => Math.abs(q.y - i.y) <= 3); if (r) r.its.push(i); }
+    for (const r of rows) {
+      const its2 = r.its.filter((i) => i.s.trim() !== r.d), hist = its2.filter((i) => i.x >= xh && i.x < xc).sort((a, b) => a.x - b.x).map((i) => i.s.trim()).join(' ');
+      const val = its2.filter((i) => i.x >= xc + 30).sort((a, b) => a.x - b.x).map((i) => i.s.trim()).join(' '), m = reV.exec(val);
+      if (!m || hist.length < 2) continue;
+      const [dd, mm] = r.d.split('/').map(Number); let yy = +ref.slice(0, 4); if (mm > +ref.slice(5)) yy--;
+      let desc = hist.replace(/\s+/g, ' ').trim(); const pc = /^(.*?)\s*(\d{2})\/(\d{2})$/.exec(desc);
+      if (pc && +pc[3] > 1 && +pc[2] <= +pc[3]) desc = pc[1].trim() + ' ' + pc[2] + '/' + pc[3];
+      const cred = !!m[2], v = numBR(m[1]);
+      out.push({ data: yy + '-' + pad(mm) + '-' + pad(dd), desc, v: cred ? v : -v, fit: '' });
+    }
+  }
+  if (out.length) out.fatura = true; return out.length ? out : null;
+}
 async function lerPDF(buf, senha, ref, origem) {
   const lib = await carregarPDF();
   const doc = await lib.getDocument({ data: new Uint8Array(buf), password: senha || undefined, isEvalSupported: false }).promise;
@@ -1251,7 +1276,7 @@ async function lerPDF(buf, senha, ref, origem) {
     for (const i of its) { if (y0 === null || Math.abs(i.y - y0) > 2.5) { flush(); y0 = i.y; } cur.push(i); }
     flush();
   }
-  return extrairTabela(pags, ref) || extrairPDF(linhas, ref, origem);
+  return extrairTabela(pags, ref) || (!ehExtrato(origem) && extrairFatura(pags, ref)) || extrairPDF(linhas, ref, origem);
 }
 async function abrirPDF(senha) {
   const I = $ed._c; if (!I || !I.pdf) return;
@@ -1545,6 +1570,17 @@ async function apagarVarios(keys, rotulo) {
   desfazerUlt = antes; st.sel.clear();
   mostrarUndo('🗑 ' + (rotulo || (antes.length === 1 ? '1 item excluído' : antes.length + ' itens excluídos')) + '.');
 }
+function limparMesForm() {
+  const m = st.mes, it = doMes(m), ent = it.filter((x) => x.tipo === 'entrada').length, sai = it.length - ent;
+  sheet(`<h2>🧹 Limpar ${esc(nomeM(m))}</h2>
+    <p class="muted" style="margin:0">Vai apagar <b>todos os ${it.length} lançamentos</b> deste mês (${sai} despesas e ${ent} entradas, inclusive contas fixas e parcelas que aparecem nele), para você cadastrar de novo do zero. Outros meses e seus objetivos não mudam.</p>
+    <p class="muted" style="margin:0">Dá para desfazer logo depois, e o backup também protege.</p>
+    <div class="acts"><button class="btn ghost" data-act="close">Cancelar</button><button class="btn danger" data-act="mes-limpar-ok"${it.length ? '' : ' disabled'}>${it.length ? 'Apagar tudo de ' + esc(nomeM(m)) : 'Mês já está vazio'}</button></div>`, { kind: 'limpar' });
+}
+async function limparMes() {
+  const m = st.mes, ks = doMes(m).map(key); fechar();
+  try { await apagarVarios(ks, nomeM(m) + ' limpo (' + ks.length + ' itens). Pode cadastrar de novo'); } catch (e) { falha(e); }
+}
 async function desfazer() {
   const lista = desfazerUlt; if (!lista) return; desfazerUlt = null;
   try { for (const { col, id, dados } of lista) { const cc = col === 'rec' ? C.rec : C.lanc; if (dados) await cc.doc(id).set(dados); else await cc.doc(id).delete(); }
@@ -1639,6 +1675,8 @@ document.addEventListener('click', async (ev) => {
   else if (a === 'vis-rm') tirarFoto();
   else if (a === 'av-teste') testarAviso().catch(() => toast('⚠️ Não consegui agendar o aviso.'));
   else if (a === 'bk-exp') exportar();
+  else if (a === 'mes-limpar') limparMesForm();
+  else if (a === 'mes-limpar-ok') limparMes();
   else if (a === 'bk-imp') { const f = document.getElementById('bk-file'); if (f) { f.value = ''; f.click(); } }
   else if (a === 'bk-ok') restaurar();
 });
