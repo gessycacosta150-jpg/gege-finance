@@ -8,7 +8,7 @@
 <style>:root{padding-top:env(safe-area-inset-top,0px)}body{margin:0;font-size:14px}img{max-width:100%}[hidden]{display:none!important}</style>
 </head><body>
 <script>
-window.GEGE_V = 13; window.GEGE_NATIVO = 3; window.GEGE_NOME = '2.2';
+window.GEGE_V = 14; window.GEGE_NATIVO = 3; window.GEGE_NOME = '2.3';
 (function () {
   try {
     if (window.__gegeAtual) return;
@@ -1003,7 +1003,7 @@ function guardarForm(o) {
 let aprend = {};
 const ORIGENS = [['santander','Cartão Santander (fatura)','Cartão Santander','Fatura Cartão Crédito Santander'],['bradesco','Cartão Bradesco (fatura)','Cartão Bradesco','Fatura Cartão Crédito Bradesco'],['nubank','Cartão Nubank (fatura)','Cartão Nubank','Fatura Cartão Crédito Nubank'],['conta-santander','Conta Santander (extrato)','Pix / boleto / débito','Extrato Conta Santander'],['conta-bradesco','Conta Bradesco (extrato)','Pix / boleto / débito','Extrato Conta Bradesco'],['conta-nubank','Conta Nubank (extrato)','Pix / boleto / débito','Extrato Conta Nubank'],['conta-outro','Outra conta (extrato)','Pix / boleto / débito','Extrato Conta Corrente']];
 const ehExtrato = (o) => String(o || '').startsWith('conta');
-const REGRAS = [[/sal[aá]rio|folha|bild|c\/sal\b/i,'Salário'],[/fies|\bcau\b|conselho de arquitet/i,'Dívidas antigas (FIES e CAU)'],[/iptu|terreno|loteamento/i,'Terrenos e IPTU'],
+const REGRAS = [[/saque.{0,20}banco ?24 ?h|banco ?24 ?h/i,'Casa, estudo e transporte'],[/sal[aá]rio|folha|bild|c\/sal\b/i,'Salário'],[/fies|\bcau\b|conselho de arquitet/i,'Dívidas antigas (FIES e CAU)'],[/iptu|terreno|loteamento/i,'Terrenos e IPTU'],
   [/netflix|spotify|amazon|shopee|mercado ?livre|mercadolivre|mercado ?pago|magalu|cinema|shein|renner|riachuelo/i,'Lazer e compras'],
   [/\bpet|ra[cç][aã]o|veterin|cobasi|sal[aã]o|cabel|beleza|barbear|pole|academia|fitness|smart ?fit|calistenia|farm[aá]c|drog/i,'Pets e cuidados pessoais'],
   [/mercado|supermerc|atacad|assai|carrefour|padaria|a[cç]ougue|hortifruti|ifood|restaurante|marmit|lanch|pizza|burger|caf[eé]/i,'Alimentação e mercado'],
@@ -1124,6 +1124,7 @@ function montarImp(I) {
   I.txs = brutos.map((x) => {
     const base = I.origem + '|' + x.data + '|' + x.v.toFixed(2) + '|' + x.desc + '|' + x.fit, k = vistos.get(base) || 0; vistos.set(base, k + 1);
     const tx = { id: 'imp-' + hash(base + '|' + k), data: x.data, desc: x.desc.replace(/\s+/g,' ').slice(0, 80).toUpperCase(), valor: Math.round(Math.abs(x.v) * 100) / 100, tipo: x.v < 0 ? 'saida' : 'entrada', sel: true, nota: '', match: null };
+    if (/transfer\w*\s+saldo\s+c\/?\s?sal/i.test(tx.desc)) tx.desc = 'SALARIO BILD';
     tx.auto = sugerir(tx.desc, tx.tipo);
     const mes = I.mes || tx.data.slice(0, 7);
     const jaTem = !lanc.some((q) => q.id === tx.id || q.impId === tx.id) && [tx.data.slice(0, 7), mes].flatMap((mm) => doMes(mm)).find((q) => !usados.has(key(q)) && (q.tipo === 'entrada') === (tx.tipo === 'entrada') && Math.abs((+q.valor || 0) - tx.valor) < 0.011 && ((q.venc || '') === tx.data || (!q.venc && q.mes === tx.data.slice(0, 7))) && parecidos(q.desc, tx.desc));
