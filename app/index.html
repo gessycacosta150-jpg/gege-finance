@@ -8,7 +8,7 @@
 <style>:root{padding-top:env(safe-area-inset-top,0px)}body{margin:0;font-size:14px}img{max-width:100%}[hidden]{display:none!important}</style>
 </head><body>
 <script>
-window.GEGE_V = 14; window.GEGE_NATIVO = 3; window.GEGE_NOME = '2.3';
+window.GEGE_V = 15; window.GEGE_NATIVO = 3; window.GEGE_NOME = '2.4';
 (function () {
   try {
     if (window.__gegeAtual) return;
@@ -1320,7 +1320,7 @@ async function importar() {
       go.textContent = 'Importando ' + (++feitos) + ' de ' + fila.length + '…';
       const mes = I.mes || t.data.slice(0, 7), x = e === '__m' ? achar(t.match) : null;
       if (x) { if (x.id) await C.lanc.doc(x.id).update({ pago: true, impId: t.id }); else await C.lanc.doc(instId(x)).set({ ...corpo({ ...x, pago: true }), impId: t.id }); b++; continue; }
-      const cat = e === '__m' ? t.auto : e, d = { mes, tipo: t.tipo, desc: t.desc, valor: t.valor, cat, venc: I.mes && I.mes !== t.data.slice(0, 7) ? '' : t.data, obs: 'importado · ' + dia(t.data), pago: true, classe: 'avulsa', imp: true, grupo };
+      const cat = e === '__m' ? t.auto : e, d = { mes, tipo: t.tipo, desc: t.desc, valor: t.valor, cat, venc: I.mes && I.mes !== t.data.slice(0, 7) ? '' : t.data, obs: 'importado · ' + dia(t.data), pago: ehExtrato(I.origem), classe: 'avulsa', imp: true, grupo };
       if (t.tipo !== 'entrada') d.forma = forma;
       await C.lanc.doc(t.id).set(d); n++;
       if (cat !== sugerir(t.desc, t.tipo)) novas[chave(t.desc)] = cat;
@@ -1519,15 +1519,15 @@ try { aplicarVisual(); } catch (e) {}
 const grpKey = (g) => 'g:' + g;
 function grupoHtml(g, itens) {
   const aberto = st.abertos.has(g), t = sum(itens), pagos = itens.filter((x) => x.pago).length, cartao = /cart[aã]o/i.test(g);
-  const pill = pagos === itens.length ? ['ok', 'Tudo pago'] : pagos ? ['warn', pagos + ' de ' + itens.length + ' pagos'] : ['warn', 'Em aberto'];
+  const tudo = pagos === itens.length;
   const lado = st.selMode ? `<input type="checkbox" data-act="sel-grp" data-k="${esc(g)}" ${itens.every((x) => st.sel.has(key(x))) ? 'checked' : ''} aria-label="Selecionar ${esc(g)}">` : `<span class="ico">${cartao ? '💳' : '🏦'}</span>`;
-  return `<div class="grp">${lado}<button class="what" data-act="grp" data-k="${esc(g)}" aria-expanded="${aberto}"><strong>${esc(g)}</strong><span>${itens.length} ${cartao ? (itens.length === 1 ? 'compra' : 'compras') : (itens.length === 1 ? 'lançamento' : 'lançamentos')} · ${aberto ? 'toque para fechar' : 'toque para ver'}</span></button><div class="val"><span>${brl(t)}</span><span class="pill ${pill[0]}">${pill[1]}</span></div></div>` + (aberto ? `<div class="subg">${itens.map(rowHtml).join('')}</div>` : '');
+  return `<div class="grp">${lado}<button class="what" data-act="grp" data-k="${esc(g)}" aria-expanded="${aberto}"><strong>${esc(g)}</strong><span>${itens.length} ${cartao ? (itens.length === 1 ? 'compra' : 'compras') : (itens.length === 1 ? 'lançamento' : 'lançamentos')}${pagos && !tudo ? ' · ' + pagos + ' pagas' : ''} · ${aberto ? 'toque para fechar' : 'toque para ver'}</span></button><div class="val"><span>${brl(t)}</span>${tudo ? `<button class="st ok" data-act="pagar-grp" data-k="${esc(g)}" ${canWrite ? '' : 'disabled'} aria-label="Tudo pago. Toque para desfazer">✓ Pago</button>` : `<button class="st pend" data-act="pagar-grp" data-k="${esc(g)}" ${canWrite ? '' : 'disabled'} aria-label="Marcar ${esc(g)} inteira como paga">${itens[0].tipo === 'entrada' ? 'Recebi' : 'Pagar'}</button>`}</div></div>` + (aberto ? `<div class="subg">${itens.map(rowHtml).join('')}</div>` : '');
 }
 function maisDias(n) { const d = new Date(); d.setDate(d.getDate() + n); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
 function montarLista(vis) {
   if (st.filtro !== 'todas' || !vis.length) return blocoLista(vis);
   const ent = vis[0].tipo === 'entrada', hj = hoje(), fim = maisDias(7), q = st.q.trim() !== '';
-  const pend = vis.filter((x) => !x.pago), pagas = vis.filter((x) => x.pago);
+  const abertoG = new Set(vis.filter((x) => x.grupo && !x.pago).map((x) => x.grupo)), pend = vis.filter((x) => !x.pago || (x.grupo && abertoG.has(x.grupo))), pagas = vis.filter((x) => !pend.includes(x));
   const S = ent ? [['A receber', '⏳', 'warn', pend]] : [
     ['Atrasadas', '⏰', 'bad', pend.filter((x) => x.venc && x.venc < hj)],
     ['Vence hoje', '📌', 'warn', pend.filter((x) => x.venc === hj)],
@@ -1588,6 +1588,12 @@ async function desfazer() {
     const el = document.getElementById('undo'); if (el) el.hidden = true; toast('↩ Pronto, voltou tudo pro lugar!'); }
   catch (e) { toast('⚠️ Não consegui desfazer agora.'); }
 }
+async function pagarGrupo(g) {
+  const its = doMes(st.mes).filter((x) => x.grupo === g); if (!its.length) return;
+  const novo = !its.every((x) => x.pago);
+  try { for (const x of its) { if (!!x.pago === novo) continue; if (x.id) await C.lanc.doc(x.id).update({ pago: novo }); else await C.lanc.doc(instId(x)).set(corpo({ ...x, pago: novo })); }
+    toast(novo ? '✅ ' + g + ' toda marcada como paga!' : '↩ Voltou para em aberto.'); } catch (e) { falha(e); }
+}
 async function pagarVarios(keys) {
   for (const k of keys) { const x = achar(k); if (!x || x.pago) continue; if (x.id) await C.lanc.doc(x.id).update({ pago: true }); else await C.lanc.doc(instId(x)).set(corpo({ ...x, pago: true })); }
   st.sel.clear(); st.selMode = false; toast('✅ Marcadas! Menos coisa pra pensar.'); render();
@@ -1641,6 +1647,7 @@ document.addEventListener('click', async (ev) => {
   else if (a === 'rec-det') abrirDetalhe(el);
   else if (a === 'rec-ir') { fechar(); ir(el.dataset.tab); st.filtro = el.dataset.filtro || 'todas'; st.q = el.dataset.q || ''; render(); toast('🔎 Mostrando: ' + el.dataset.msg); }
   else if (a === 'xls-exp') exportarExcel();
+  else if (a === 'pagar-grp') pagarGrupo(k);
   else if (a === 'pagar') { if (lpFeito) { lpFeito = false; return; } marcarPago(k, el); }
   else if (a === 'pagar-ok') pagarOk();
   else if (a === 'adiar') adiarConta();
