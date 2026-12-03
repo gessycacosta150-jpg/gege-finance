@@ -8,7 +8,7 @@
 <style>:root{padding-top:env(safe-area-inset-top,0px)}body{margin:0;font-size:14px}img{max-width:100%}[hidden]{display:none!important}</style>
 </head><body>
 <script>
-window.GEGE_V = 15; window.GEGE_NATIVO = 3; window.GEGE_NOME = '2.4';
+window.GEGE_V = 16; window.GEGE_NATIVO = 3; window.GEGE_NOME = '2.5';
 (function () {
   try {
     if (window.__gegeAtual) return;
@@ -661,8 +661,11 @@ function hojeHtml(m) {
 function agoraHtml(m) {
   const sai = doMes(m).filter((x) => x.tipo !== 'entrada' && !x.pago).sort(ordem), atual = m === hoje().slice(0, 7), fim = maisDias(7);
   let l = atual ? sai.filter((x) => x.venc && x.venc <= fim) : [], tit = '⏰ Para pagar agora';
-  if (!l.length) { l = sai.slice(0, 4); tit = atual ? '🎉 Nada vence nos próximos 7 dias' : '⏰ Próximos pagamentos'; }
-  return `<div class="card"><div class="head"><h2>${tit}</h2><button class="link" data-act="tab" data-k="despesas">Ver todas</button></div><div class="rows">${l.length ? l.slice(0, 6).map(rowHtml).join('') : '<div class="empty">Nenhum pagamento pendente neste mês. 🎉</div>'}</div></div>`;
+  if (!l.length) { l = sai; tit = atual ? '🎉 Nada vence nos próximos 7 dias' : '⏰ Próximos pagamentos'; }
+  const todos = doMes(m), gs = new Map(), un = [];
+  for (const x of l) { if (x.grupo) { if (!gs.has(x.grupo)) { gs.set(x.grupo, true); un.push(['g', x.grupo]); } } else un.push(['r', x]); }
+  const corpoL = un.slice(0, 6).map(([t, v]) => t === 'g' ? grupoHtml(v, todos.filter((q) => q.grupo === v && q.tipo !== 'entrada')) : rowHtml(v)).join(''), mais = un.length - 6;
+  return `<div class="card"><div class="head"><h2>${tit}</h2><button class="link" data-act="tab" data-k="despesas">Ver todas${mais > 0 ? ' (+' + mais + ')' : ''}</button></div><div class="rows">${l.length ? corpoL : '<div class="empty">Nenhum pagamento pendente neste mês. 🎉</div>'}</div></div>`;
 }
 async function lancarRapido(txt) {
   if (!canWrite) return;
@@ -1135,7 +1138,9 @@ function montarImp(I) {
     else if (!cartao && tx.tipo === 'saida' && PAG_CARTAO.test(tx.desc)) { const k = (EMISSOR.find(([, re]) => re.test(tx.desc)) || [])[0], g = k && faturaLanc(k, mes);
       tx.sel = false; tx.pagFat = true; tx.auto = 'Cartões e parcelados';
       tx.nota = g ? '💳 pagamento da ' + g + ': as compras já estão lançadas pela fatura' : '💳 parece pagamento de fatura de cartão' + (k ? ' ' + k[0].toUpperCase() + k.slice(1) : '') + ': importe a fatura para lançar as compras (marque aqui só se não for importar)'; }
-    else { const igual = (q) => (q.tipo === 'entrada') === (tx.tipo === 'entrada') && Math.abs((+q.valor||0) - tx.valor) < 0.011 && !usados.has(key(q));
+    else { if (cartao && tx.tipo !== 'entrada') { const dup = [...new Set([tx.data.slice(0, 7), mes, ant(mes), addM(mes, 1)])].flatMap((mm) => doMes(mm)).find((q) => !usados.has(key(q)) && q.tipo !== 'entrada' && !q.imp && !q.impId && !q.grupo && Math.abs((+q.valor || 0) - tx.valor) < 0.011);
+        if (dup) { usados.add(key(dup)); tx.sel = false; tx.nota = 'parece ser ' + dup.desc + ' (mesmo valor), já cadastrada: não lanço de novo (marque se for outra compra)'; return tx; } }
+      const igual = (q) => (q.tipo === 'entrada') === (tx.tipo === 'entrada') && Math.abs((+q.valor||0) - tx.valor) < 0.011 && !usados.has(key(q));
       const ja = doMes(mes).find((q) => q.pago && !q.imp && !q.impId && igual(q));
       if (ja) { tx.sel = false; tx.nota = 'parece ser ' + ja.desc + ', que já está como ' + (tx.tipo === 'entrada' ? 'recebido' : 'pago'); usados.add(key(ja)); return tx; }
       const c = doMes(mes).find((q) => !q.pago && (q.tipo === 'entrada') === (tx.tipo === 'entrada') && Math.abs((+q.valor||0) - tx.valor) < 0.011 && !usados.has(key(q))); if (c) { tx.match = key(c); tx.matchNome = c.desc; usados.add(tx.match); } }
@@ -1155,7 +1160,7 @@ function impForm() {
     ${I.lendo ? '<div class="empty">📄 Lendo o PDF…</div>' : ''}
     ${I.senha ? `<label class="f">Este PDF tem senha (nos bancos costuma ser parte do CPF)<input id="f-senha" type="password" autocomplete="off"></label><button class="btn" data-act="imp-pdf">Abrir PDF</button>` : ''}
     ${I.brutos ? (() => { const e = I.txs.filter((t) => t.tipo === 'entrada'), s = I.txs.filter((t) => t.tipo !== 'entrada'), soma = (l) => brl(l.reduce((a, t) => a + t.valor, 0));
-      return `<div class="card" style="margin:0"><b>${ehExtrato(I.origem) ? '🏦 Extrato da conta corrente' : '💳 Fatura do cartão'}</b><div class="muted">${esc((ORIGENS.find((o) => o[0] === I.origem) || [])[1] || '')}</div><div class="muted">⬆️ ${e.length} entradas: <b class="pos">${soma(e)}</b> · ⬇️ ${s.length} saídas: <b>${soma(s)}</b>${(() => { const j = s.filter((t) => /^já (importado|está no app)/.test(t.nota)); return j.length ? '<br>♻️ ' + j.length + ' já estavam no app (' + soma(j) + '): por isso não vão de novo. Total da fatura = já no app + a importar (' + soma(s.filter((t) => t.sel)) + ').' : ''; })()}${I.txs.some((t) => t.pagFat) ? ' · 💳 ' + I.txs.filter((t) => t.pagFat).length + ' pagamento(s) de fatura separados' : ''}${I.txs.some((t) => /transferência entre contas/.test(t.nota)) ? ' · 🔁 ' + I.txs.filter((t) => /transferência entre contas/.test(t.nota)).length + ' transferência(s) entre contas suas' : ''}</div></div>`; })() : ''}
+      return `<div class="card" style="margin:0"><b>${ehExtrato(I.origem) ? '🏦 Extrato da conta corrente' : '💳 Fatura do cartão'}</b><div class="muted">${esc((ORIGENS.find((o) => o[0] === I.origem) || [])[1] || '')}</div><div class="muted">⬆️ ${e.length} entradas: <b class="pos">${soma(e)}</b> · ⬇️ ${s.length} saídas: <b>${soma(s)}</b>${(() => { const j = s.filter((t) => /^(já (importado|está no app)|parece ser)/.test(t.nota)); return j.length ? '<br>♻️ ' + j.length + ' já estavam no app (' + soma(j) + '): por isso não vão de novo. Total da fatura = já no app + a importar (' + soma(s.filter((t) => t.sel)) + ').' : ''; })()}${I.txs.some((t) => t.pagFat) ? ' · 💳 ' + I.txs.filter((t) => t.pagFat).length + ' pagamento(s) de fatura separados' : ''}${I.txs.some((t) => /transferência entre contas/.test(t.nota)) ? ' · 🔁 ' + I.txs.filter((t) => /transferência entre contas/.test(t.nota)).length + ' transferência(s) entre contas suas' : ''}</div></div>`; })() : ''}
     ${(I.pagExt || []).length ? `<div class="card" style="margin:0"><b>⚠️ O pagamento desta fatura já entrou pelo extrato</b><div class="muted">Para não contar duas vezes, vou tirar o pagamento e deixar só as compras da fatura:</div>${I.pagExt.map((p, k) => `<label class="irow" style="grid-template-columns:auto 1fr auto"><input type="checkbox" id="i-pe-${k}" ${p.on ? 'checked' : ''}><span>${esc(p.desc)}</span><b>${brl(p.valor)}</b></label>`).join('')}</div>` : ''}
     ${I.brutos ? `<div><b>${esc(I.nome)}</b><div class="muted">${I.txs.length} lançamentos lidos · ${I.txs.filter((t) => t.sel).length} marcados · ${I.txs.filter((t) => t.match).length} batem com contas já lançadas</div></div><div>${lin || '<div class="empty">Não encontrei lançamentos neste arquivo.</div>'}</div>` : ''}
     ${!ehExtrato(I.origem) && I.brutos ? '<p class="muted" style="margin:0">Se este mês já tem um lançamento com o total da fatura, exclua-o depois para não contar duas vezes.</p>' : ''}
