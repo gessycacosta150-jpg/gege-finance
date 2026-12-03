@@ -8,7 +8,7 @@
 <style>:root{padding-top:env(safe-area-inset-top,0px)}body{margin:0;font-size:14px}img{max-width:100%}[hidden]{display:none!important}</style>
 </head><body>
 <script>
-window.GEGE_V = 16; window.GEGE_NATIVO = 3; window.GEGE_NOME = '2.5';
+window.GEGE_V = 17; window.GEGE_NATIVO = 3; window.GEGE_NOME = '2.6';
 (function () {
   try {
     if (window.__gegeAtual) return;
@@ -1318,7 +1318,7 @@ async function importar() {
   const fila = I.txs.map((t, i) => ({ t, on: document.getElementById('i-s-' + i).checked, esc: document.getElementById('i-c-' + i).value })).filter((x) => x.on);
   if (!fila.length) return erro('Marque pelo menos um lançamento.');
   const tirar = (I.pagExt || []).filter((p, k) => { const c = document.getElementById('i-pe-' + k); return c && c.checked; });
-  go.disabled = true; let n = 0, b = 0, feitos = 0;
+  go.disabled = true; let n = 0, b = 0, feitos = 0; const msImp = {}, tiposImp = new Set();
   try {
     for (const p of tirar) await C.lanc.doc(p.id).delete();
     for (const { t, esc: e } of fila) {
@@ -1327,13 +1327,16 @@ async function importar() {
       if (x) { if (x.id) await C.lanc.doc(x.id).update({ pago: true, impId: t.id }); else await C.lanc.doc(instId(x)).set({ ...corpo({ ...x, pago: true }), impId: t.id }); b++; continue; }
       const cat = e === '__m' ? t.auto : e, d = { mes, tipo: t.tipo, desc: t.desc, valor: t.valor, cat, venc: I.mes && I.mes !== t.data.slice(0, 7) ? '' : t.data, obs: 'importado · ' + dia(t.data), pago: ehExtrato(I.origem), classe: 'avulsa', imp: true, grupo };
       if (t.tipo !== 'entrada') d.forma = forma;
-      await C.lanc.doc(t.id).set(d); n++;
+      await C.lanc.doc(t.id).set(d); n++; msImp[mes] = (msImp[mes] || 0) + 1; tiposImp.add(t.tipo === 'entrada' ? 'e' : 's');
       if (cat !== sugerir(t.desc, t.tipo)) novas[chave(t.desc)] = cat;
     }
     if (Object.keys(novas).length) await db.doc('config/categorias').set({ mapa: { ...aprend, ...novas } });
-    if (I.mes) st.mes = I.mes;
-    st.abertos.add(grupo);
-    fechar(); toast('📥 ' + n + (n === 1 ? ' lançamento importado' : ' lançamentos importados') + (b ? ' e ' + b + (b === 1 ? ' conta baixada' : ' contas baixadas') : '') + (tirar.length ? '. Tirei ' + tirar.length + ' pagamento(s) de fatura do extrato para não contar duas vezes' : '') + '. Tudo no lugar!');
+    if (I.mes) st.mes = I.mes; else { const best = Object.entries(msImp).sort((x, y) => y[1] - x[1] || (x[0] < y[0] ? 1 : -1))[0]; if (best) st.mes = best[0]; }
+    st.abertos.add(grupo); st.dobra.pagas = true;
+    if (!I.mes && st.tab !== 'despesas' && st.tab !== 'recebimentos') { /* mantém a tela */ }
+    else if (tiposImp.has('e') && !tiposImp.has('s') && st.tab !== 'recebimentos') st.tab = 'recebimentos';
+    else if (tiposImp.has('s') && !tiposImp.has('e') && st.tab !== 'despesas') st.tab = 'despesas';
+    fechar(); toast('📥 ' + n + (n === 1 ? ' lançamento importado' : ' lançamentos importados') + (b ? ' e ' + b + (b === 1 ? ' conta baixada' : ' contas baixadas') : '') + (tirar.length ? '. Tirei ' + tirar.length + ' pagamento(s) de fatura do extrato para não contar duas vezes' : '') + '. Tudo no lugar!' + (Object.keys(msImp).length ? ' Mostrando ' + nomeM(st.mes) + (Object.keys(msImp).length > 1 ? ' (as datas vão por mês)' : '') + (tiposImp.has('e') && st.tab !== 'recebimentos' ? '. Entradas na aba Entradas.' : '') + '.' : ''));
   } catch (e2) { go.disabled = false; go.textContent = 'Importar marcados'; falha(e2); }
 }
 
