@@ -8,7 +8,7 @@
 <style>:root{padding-top:env(safe-area-inset-top,0px)}body{margin:0;font-size:14px}img{max-width:100%}[hidden]{display:none!important}</style>
 </head><body>
 <script>
-window.GEGE_V = 17; window.GEGE_NATIVO = 3; window.GEGE_NOME = '2.6';
+window.GEGE_V = 18; window.GEGE_NATIVO = 3; window.GEGE_NOME = '2.7';
 (function () {
   try {
     if (window.__gegeAtual) return;
@@ -1542,7 +1542,7 @@ function montarLista(vis) {
     ['Próximos 7 dias', '🗓️', '', pend.filter((x) => x.venc && x.venc > hj && x.venc <= fim)],
     ['Mais tarde', '📆', '', pend.filter((x) => !x.venc || x.venc > fim)]];
   let h = S.filter(([, , , l]) => l.length).map(([t, e, c, l]) => `<div class="secao ${c}"><span>${e} ${t} · ${l.length}</span><b>${brl(sum(l))}</b></div>` + blocoLista(l)).join('');
-  if (pagas.length) { const ab = q || (st.dobra.pagas ?? false);
+  if (pagas.length) { const ab = q || (st.dobra.pagas ?? ent);
     h += `<button class="secao ok" data-act="dobra" data-k="pagas" aria-expanded="${ab}"><span>✅ ${ent ? 'Recebidos' : 'Pagas'} · ${pagas.length}</span><b>${brl(sum(pagas))} ${ab ? '˅' : '›'}</b></button>` + (ab ? blocoLista(pagas) : ''); }
   return h;
 }

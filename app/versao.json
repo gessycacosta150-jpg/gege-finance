@@ -1,1 +1,1 @@
-{"v": 17, "nativo": 3, "nome": "2.6", "novidades": "Versão 2.6: depois de importar, o app vai para o mês dos lançamentos importados (antes ficava no mês aberto e as entradas pareciam não aparecer) e abre a lista de pagos/recebidos. Se só entrou dinheiro, vai direto para a aba Entradas."}
+{"v": 18, "nativo": 3, "nome": "2.7", "novidades": "Versão 2.7: na aba Entradas, a lista de recebidos já vem aberta (antes ficava fechada e parecia que as entradas não apareciam). Inclui ir para o mês certo depois de importar."}
