@@ -8,7 +8,7 @@
 <style>:root{padding-top:env(safe-area-inset-top,0px)}body{margin:0;font-size:14px}img{max-width:100%}[hidden]{display:none!important}</style>
 </head><body>
 <script>
-window.GEGE_V = 19; window.GEGE_NATIVO = 3; window.GEGE_NOME = '2.8';
+window.GEGE_V = 20; window.GEGE_NATIVO = 3; window.GEGE_NOME = '2.9';
 (function () {
   try {
     if (window.__gegeAtual) return;
@@ -1146,6 +1146,7 @@ function montarImp(I) {
       const c = doMes(mes).find((q) => !q.pago && (q.tipo === 'entrada') === (tx.tipo === 'entrada') && Math.abs((+q.valor||0) - tx.valor) < 0.011 && !usados.has(key(q))); if (c) { tx.match = key(c); tx.matchNome = c.desc; usados.add(tx.match); } }
     return tx;
   });
+  I.txs.forEach((t) => { if (!t.sel) { t.sel = true; if (t.nota) t.nota = '⚠️ ' + t.nota + ' · desmarque se for repetida'; } });
 }
 function impForm() {
   const I = $ed._c || { kind: 'imp', origem: 'santander', mes: '', brutos: null, txs: [], nome: '' };
@@ -1162,7 +1163,7 @@ function impForm() {
     ${I.brutos ? (() => { const e = I.txs.filter((t) => t.tipo === 'entrada'), s = I.txs.filter((t) => t.tipo !== 'entrada'), soma = (l) => brl(l.reduce((a, t) => a + t.valor, 0));
       return `<div class="card" style="margin:0"><b>${ehExtrato(I.origem) ? '🏦 Extrato da conta corrente' : '💳 Fatura do cartão'}</b><div class="muted">${esc((ORIGENS.find((o) => o[0] === I.origem) || [])[1] || '')}</div><div class="muted">⬆️ ${e.length} entradas: <b class="pos">${soma(e)}</b> · ⬇️ ${s.length} saídas: <b>${soma(s)}</b>${(() => { const j = s.filter((t) => /^(já (importado|está no app)|parece ser)/.test(t.nota)); return j.length ? '<br>♻️ ' + j.length + ' já estavam no app (' + soma(j) + '): por isso não vão de novo. Total da fatura = já no app + a importar (' + soma(s.filter((t) => t.sel)) + ').' : ''; })()}${I.txs.some((t) => t.pagFat) ? ' · 💳 ' + I.txs.filter((t) => t.pagFat).length + ' pagamento(s) de fatura separados' : ''}${I.txs.some((t) => /transferência entre contas/.test(t.nota)) ? ' · 🔁 ' + I.txs.filter((t) => /transferência entre contas/.test(t.nota)).length + ' transferência(s) entre contas suas' : ''}</div></div>`; })() : ''}
     ${(I.pagExt || []).length ? `<div class="card" style="margin:0"><b>⚠️ O pagamento desta fatura já entrou pelo extrato</b><div class="muted">Para não contar duas vezes, vou tirar o pagamento e deixar só as compras da fatura:</div>${I.pagExt.map((p, k) => `<label class="irow" style="grid-template-columns:auto 1fr auto"><input type="checkbox" id="i-pe-${k}" ${p.on ? 'checked' : ''}><span>${esc(p.desc)}</span><b>${brl(p.valor)}</b></label>`).join('')}</div>` : ''}
-    ${I.brutos ? `<div><b>${esc(I.nome)}</b><div class="muted">${I.txs.length} lançamentos lidos · ${I.txs.filter((t) => t.sel).length} marcados · ${I.txs.filter((t) => t.match).length} batem com contas já lançadas</div></div><div>${lin || '<div class="empty">Não encontrei lançamentos neste arquivo.</div>'}</div>` : ''}
+    ${I.brutos ? `<div><b>${esc(I.nome)}</b><div class="muted">${I.txs.length} lançamentos lidos · ${I.txs.filter((t) => t.sel).length} marcados · ${I.txs.filter((t) => t.match).length} batem com contas já lançadas</div><button type="button" class="link" data-act="imp-todas">Desmarcar todos</button></div><div>${lin || '<div class="empty">Não encontrei lançamentos neste arquivo.</div>'}</div>` : ''}
     ${!ehExtrato(I.origem) && I.brutos ? '<p class="muted" style="margin:0">Se este mês já tem um lançamento com o total da fatura, exclua-o depois para não contar duas vezes.</p>' : ''}
     <div class="acts"><button class="btn ghost" data-act="close">Cancelar</button>${I.txs.length ? '<button class="btn" id="i-go" data-act="imp-save">Importar marcados</button>' : ''}</div>`, I);
 }
@@ -1661,6 +1662,7 @@ document.addEventListener('click', async (ev) => {
   else if (a === 'rec-ir') { fechar(); ir(el.dataset.tab); st.filtro = el.dataset.filtro || 'todas'; st.q = el.dataset.q || ''; render(); toast('🔎 Mostrando: ' + el.dataset.msg); }
   else if (a === 'xls-exp') exportarExcel();
   else if (a === 'pagar-grp') pagarGrupo(k);
+  else if (a === 'imp-todas') { const cs = [...document.querySelectorAll('[id^="i-s-"]')], todos = cs.every((c) => c.checked); cs.forEach((c) => { c.checked = !todos; }); el.textContent = todos ? 'Marcar todos' : 'Desmarcar todos'; }
   else if (a === 'pagar') { if (lpFeito) { lpFeito = false; return; } marcarPago(k, el); }
   else if (a === 'pagar-ok') pagarOk();
   else if (a === 'adiar') adiarConta();

@@ -1,1 +1,1 @@
-{"v": 19, "nativo": 3, "nome": "2.8", "novidades": "Versão 2.8: importação confia no sinal: + vira entrada e − vira despesa agrupada. Se você escolher cartão mas o arquivo for extrato de conta (PDF sem fatura ou OFX de conta), o app troca sozinho para extrato da conta em vez de inverter os valores."}
+{"v": 20, "nativo": 3, "nome": "2.9", "novidades": "Versão 2.9: na importação todos os lançamentos já vêm marcados; você só desmarca o que não quiser (botão Desmarcar todos). Os que parecem repetidos ficam marcados com um aviso ⚠️."}
