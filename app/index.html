@@ -8,7 +8,7 @@
 <style>:root{padding-top:env(safe-area-inset-top,0px)}body{margin:0;font-size:14px}img{max-width:100%}[hidden]{display:none!important}</style>
 </head><body>
 <script>
-window.GEGE_V = 30; window.GEGE_NATIVO = 3; window.GEGE_NOME = '3.8';
+window.GEGE_V = 31; window.GEGE_NATIVO = 3; window.GEGE_NOME = '3.9';
 (function () {
   try {
     if (window.__gegeAtual) return;
@@ -271,7 +271,7 @@ button.rec-ir{font:inherit;font-weight:600;border:0;width:100%;text-align:left;c
 .hist .hl em{font-style:normal;font-weight:800;color:var(--ok);white-space:nowrap}.hist .hl em.neg{color:var(--bad)}
 
 /* 2.0 */
-.hoje{grid-template-columns:minmax(0,1fr)}.hoje>*{min-width:0}.lancar-in{padding-bottom:14px;margin-bottom:14px;border-bottom:1px dashed rgba(127,127,127,.45)}.lancar-in h2{margin:0 0 8px;font-size:1.05rem}.lancar-in .atalhos{margin:10px 0 0}.atalhos{margin:2px 0 12px}.painel .p-saldos.p-tiles{grid-template-columns:1fr 1fr !important;align-items:stretch}.painel .p-tiles .p-box{grid-template-columns:1fr}.painel .p-tiles .p-box b{font-size:1.15rem}.painel .p-box.quieto{opacity:.78}.painel .p-box.mau small{color:#7a1f1f}.saldo-fixo{position:sticky;top:0;z-index:5;display:flex;justify-content:space-between;gap:8px;margin:0 0 10px;padding:8px 12px;border-radius:14px;background:var(--ink);color:var(--bg);font-size:12px;box-shadow:0 2px 10px rgba(0,0,0,.18)}.saldo-fixo span{min-width:0}.saldo-fixo b{display:block;font-size:15px;white-space:nowrap}.saldo-fixo b.neg{color:#ff8fb1}.h-saldo{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin:0 0 12px}.h-saldo>div{background:rgba(127,127,127,.14);border-radius:14px;padding:9px 11px}.h-saldo small{display:block;font-size:11px;opacity:.85;line-height:1.25}.h-saldo b{display:block;font-size:19px;font-weight:800;margin:2px 0;white-space:nowrap}.h-saldo b.neg{color:#d6336c}
+.hoje{grid-template-columns:minmax(0,1fr)}.hoje>*{min-width:0}.lancar-in{padding-bottom:14px;margin-bottom:14px;border-bottom:1px dashed rgba(127,127,127,.45)}.lancar-in h2{margin:0 0 8px;font-size:1.05rem}.lancar-in .atalhos{margin:10px 0 0}.atalhos{margin:2px 0 12px}.painel .p-box.disp b{font-size:1.8rem}.painel .p-box.disp small{font-size:.9rem}.painel .p-saldos.p-tiles{grid-template-columns:1fr 1fr !important;align-items:stretch}.painel .p-tiles .p-box{grid-template-columns:1fr}.painel .p-tiles .p-box b{font-size:1.15rem}.painel .p-box.quieto{opacity:.78}.painel .p-box.mau small{color:#7a1f1f}.saldo-fixo{position:sticky;top:0;z-index:5;display:flex;justify-content:space-between;gap:8px;margin:0 0 10px;padding:8px 12px;border-radius:14px;background:var(--ink);color:var(--bg);font-size:12px;box-shadow:0 2px 10px rgba(0,0,0,.18)}.saldo-fixo span{min-width:0}.saldo-fixo b{display:block;font-size:15px;white-space:nowrap}.saldo-fixo b.neg{color:#ff8fb1}.h-saldo{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin:0 0 12px}.h-saldo>div{background:rgba(127,127,127,.14);border-radius:14px;padding:9px 11px}.h-saldo small{display:block;font-size:11px;opacity:.85;line-height:1.25}.h-saldo b{display:block;font-size:19px;font-weight:800;margin:2px 0;white-space:nowrap}.h-saldo b.neg{color:#d6336c}
 .hoje .h-v{font-size:2.3rem}.hoje .h-v small{display:block;margin:4px 0 0}
 .subnav{margin-top:-4px}.subnav button{align-items:center;text-align:center;padding:11px 6px}.subnav button b{font-size:.95rem}
 .painel:not(.conta-on) .p-box .conta{display:none}
@@ -719,13 +719,12 @@ function painelHtml(m) {
     <h2 class="p-h">📊 Resumo do mês</h2>
     <div class="p-renda"><div class="p-tit"><span>💰 Renda do mês</span><b>${brl(E)}</b></div>
       <div class="p-sub">${ent.length} ${ent.length === 1 ? 'entrada lançada' : 'entradas lançadas'}</div></div>
+    <div class="p-box disp ${R - P < -0.005 ? 'mau' : 'bom'}"><small>💰 Saldo disponível</small><b>${brl(R - P)}</b><em>Recebido ${brl(R)} − Despesas pagas ${brl(P)}</em></div>
     <div class="p-saldos p-tiles">
-      <div class="p-box bom"><small>✅ Recebido</small><b>${brl(R)}</b></div>
       <div class="p-box ${E - R > 0.005 ? '' : 'quieto'}"><small>⏳ A receber</small><b>${brl(Math.max(0, E - R))}</b></div>
-      <div class="p-box"><small>💸 Pago</small><b>${brl(P)}</b></div>
       <div class="p-box ${S - P > 0.005 ? 'mau' : 'quieto'}"><small>🧾 A pagar</small><b>${brl(Math.max(0, S - P))}</b></div>
     </div>
-    ${E - R > 0.005 ? `<div class="p-box ${prev < 0 ? 'mau' : 'bom'}"><small>📅 Previsto para o fim do mês</small><b>${brl(prev)}</b><em>${prev < 0 ? 'Faltam ' + brl(-prev) + ' se tudo o que falta receber cair e todas as contas forem pagas.' : 'Sobram ' + brl(prev) + ' se tudo o que falta receber cair e todas as contas forem pagas.'}</em></div>` : ''}
+    ${E - R > 0.005 || S - P > 0.005 ? `<div class="p-box ${prev < 0 ? 'mau' : 'bom'}"><small>📅 Previsto para o fim do mês</small><b>${brl(prev)}</b><em>Saldo disponível ${brl(R - P)} + a receber ${brl(Math.max(0, E - R))} − a pagar ${brl(Math.max(0, S - P))}</em></div>` : ''}
     <div class="p-bar"><div class="head"><span>Despesas usam <b>${Math.round(pc)}%</b> da renda</span><span>${Math.round(pp)}% pago</span></div>
       <div class="bar2"><i style="width:${pc.toFixed(1)}%;background:${pc >= 100 ? 'var(--bad)' : pc >= 90 ? 'var(--warn)' : 'var(--ok)'}"></i></div>
       <div class="head muted"><span>${pc >= 100 ? 'Despesas passam da renda' : 'Dentro da renda'}</span><span>${prev >= 0 ? 'Livre para guardar ' + brl(prev) : 'Faltam ' + brl(-prev)}</span></div></div>
