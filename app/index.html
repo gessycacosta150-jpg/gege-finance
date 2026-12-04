@@ -8,7 +8,7 @@
 <style>:root{padding-top:env(safe-area-inset-top,0px)}body{margin:0;font-size:14px}img{max-width:100%}[hidden]{display:none!important}</style>
 </head><body>
 <script>
-window.GEGE_V = 36; window.GEGE_NATIVO = 3; window.GEGE_NOME = '4.4';
+window.GEGE_V = 37; window.GEGE_NATIVO = 3; window.GEGE_NOME = '4.5';
 (function () {
   try {
     if (window.__gegeAtual) return;
@@ -323,8 +323,8 @@ const sum = (a) => a.reduce((s,x) => s + (+x.valor||0), 0);
 const parseV = (s) => { const t = String(s).trim().replace(/[R$\s]/g,''); if (!t) return null; const n = +(t.includes(',') ? t.replace(/\./g,'').replace(',','.') : t); return Number.isFinite(n) ? Math.round(n*100)/100 : NaN; };
 
 const NAV = [['inicio', 'Início', 'inicio'], ['lanc', 'Lançamentos', 'despesas'], ['objetivos', 'Objetivos', 'objetivos'], ['analise', 'Análise', 'estatisticas'], ['config', 'Ajustes', 'config']];
-const GRUPOS = { lanc: ['despesas', 'recebimentos', 'calendario'], analise: ['estatisticas', 'plano'] };
-const okTab = (t) => t === 'config' || t === 'plano' || TABS.some((x) => x[0] === t);
+const GRUPOS = { lanc: ['despesas', 'recebimentos', 'calendario', 'banco'], analise: ['estatisticas', 'plano'] };
+const okTab = (t) => t === 'banco' || t === 'config' || t === 'plano' || TABS.some((x) => x[0] === t);
 let cfg = {}, cfgOk = false;
 let db = null, C = {}, lanc = [], rec = [], obj = [], loaded = 0, canWrite = true;
 const st = { dobra: {}, pilha: [], abertos: new Set(), fechados: new Set(), sel: new Set(), selMode: false, tab: 'inicio', mes: hoje().slice(0,7), filtro: 'todas', q: '', dia: hoje() };
@@ -617,7 +617,7 @@ function telaResumo() {
 
 /* ---------- 2.0: sub-abas, plano, pagar com outro valor, próximos 7 dias ---------- */
 function subnavHtml(t) {
-  const g = GRUPOS.lanc.includes(t) ? [['despesas', '💸 Despesas'], ['recebimentos', '💰 Entradas'], ['calendario', '🗓️ Agenda']] : GRUPOS.analise.includes(t) ? [['estatisticas', '📊 Gráficos'], ['plano', '💡 Plano']] : null;
+  const g = GRUPOS.lanc.includes(t) ? [['despesas', '💸 Despesas'], ['recebimentos', '💰 Entradas'], ['calendario', '🗓️ Agenda'], ['banco', '🔔 Banco']] : GRUPOS.analise.includes(t) ? [['estatisticas', '📊 Gráficos'], ['plano', '💡 Plano']] : null;
   return g ? `<div class="seg subnav" role="group" aria-label="Seções">${g.map(([k, l]) => `<button type="button" data-act="tab" data-k="${k}" aria-pressed="${k === t}"><b>${l}</b></button>`).join('')}</div>` : '';
 }
 function telaPlano() { return titulo('Plano de economia', 'Sugestão para o dia do pagamento e sinais do mês') + stepHtml() + planoHtml(st.mes) + estrategiaHtml(st.mes); }
@@ -862,11 +862,11 @@ function render() {
   if (loaded < 3) return;
   const t = st.tab;
   const volta = t !== 'inicio' ? `<button class="voltar" data-act="voltar" aria-label="Voltar para a tela anterior">‹ Voltar</button>` : '';
-  $view.innerHTML = volta + subnavHtml(t) + (t === 'plano' ? telaPlano() : t === 'despesas' ? telaLista('saida') : t === 'recebimentos' ? telaLista('entrada') : t === 'objetivos' ? telaObjetivos() : t === 'estatisticas' ? telaEstat() : t === 'calendario' ? telaCal() : t === 'config' ? telaConfig() : telaInicio());
+  $view.innerHTML = volta + subnavHtml(t) + (t === 'plano' ? telaPlano() : t === 'despesas' ? telaLista('saida') : t === 'recebimentos' ? telaLista('entrada') : t === 'objetivos' ? telaObjetivos() : t === 'estatisticas' ? telaEstat() : t === 'calendario' ? telaCal() : t === 'banco' ? telaBanco() : t === 'config' ? telaConfig() : telaInicio());
   if (t === 'config') verNotif();
   if (st.foco && (t === 'despesas' || t === 'recebimentos')) { const k = st.foco; st.foco = null; st.rolarHoje = false; setTimeout(() => { const w = [...document.querySelectorAll('#view .what')].find((e) => e.dataset.k === k); const r = w && w.closest('.row'); if (r) { r.scrollIntoView({ block: 'center' }); r.classList.add('foco'); setTimeout(() => r.classList.remove('foco'), 4000); } else toast('Não achei na lista deste mês. Veja a data do lançamento.'); }, 80); }
   if (st.rolarHoje && (t === 'despesas' || t === 'recebimentos')) { st.rolarHoje = false; const eh = document.getElementById('dia-hoje'); if (eh) setTimeout(() => eh.scrollIntoView({ block: 'center' }), 30); }
-  $fab.hidden = !canWrite || t === 'config' || t === 'plano' || t === 'inicio';
+  $fab.hidden = !canWrite || t === 'banco' || t === 'config' || t === 'plano' || t === 'inicio';
   $fab.setAttribute('aria-label', t === 'objetivos' ? 'Criar objetivo' : t === 'recebimentos' ? 'Adicionar recebimento' : 'Adicionar despesa');
 }
 function ir(tab, volta) { const novo = okTab(tab) ? tab : 'inicio'; if (GRUPOS.lanc.includes(novo)) st.ultLanc = novo; if (GRUPOS.analise.includes(novo)) st.ultAn = novo; if (novo === 'plano') { st.dobra.plano = true; st.dobra.estrat = true; } if (!volta && novo !== st.tab) { st.pilha.push(st.tab); if (st.pilha.length > 30) st.pilha.shift(); } if ((novo === 'despesas' || novo === 'recebimentos') && novo !== st.tab) st.rolarHoje = true; st.selMode = false; st.sel.clear(); st.tab = novo; st.filtro = 'todas'; st.q = ''; try { if (location.hash.slice(1) !== st.tab) location.hash = st.tab; } catch (e) {} render(); window.scrollTo(0, 0); }
@@ -1721,6 +1721,8 @@ document.addEventListener('click', async (ev) => {
   else if (a === 'sel-excluir') { const ks = [...st.sel]; st.selMode = false; apagarVarios(ks).catch(() => toast('⚠️ Não consegui excluir agora.')); }
   else if (a === 'sel-pagar') pagarVarios([...st.sel]).catch(() => toast('⚠️ Não consegui marcar agora.'));
   else if (a === 'desfazer') desfazer();
+  else if (a === 'banco-s') { st.bancoS = k; render(); }
+  else if (a === 'banco-f') { st.bancoF = k; render(); }
   else if (a === 'dia-tg') { st.fechados.has(k) ? st.fechados.delete(k) : st.fechados.add(k); render(); }
   else if (a === 'ver-lanc') { st.fechados.clear(); const u = document.getElementById('undo'); if (u) u.hidden = true; st.mes = el.dataset.mes || st.mes; st.foco = 'i:' + el.dataset.id; ir(el.dataset.tipo === 'entrada' ? 'recebimentos' : 'despesas'); }
   else if (a === 'upd-buscar') buscarAtualizacao(true);
@@ -1848,7 +1850,8 @@ function lerNotifBanco(n, mot) {
   const forma = !cartao ? FORMAS[0] : /nubank|nu /.test(app) ? 'Cartão Nubank' : /santander/.test(app) ? 'Cartão Santander' : 'Cartão Bradesco';
   return { tipo, valor, desc: desc.toUpperCase().slice(0, 60), cartao, forma };
 }
-const notifLog = (n, res) => { try { const l = JSON.parse(localStorage.getItem('gege-notif-log') || '[]'); l.push({ t: n.t || Date.now(), app: n.app || '', txt: String((n.titulo || '') + ' ' + (n.texto || '')).replace(/\s+/g, ' ').trim().slice(0, 140), res }); localStorage.setItem('gege-notif-log', JSON.stringify(l.slice(-12))); } catch (e) {} };
+const histLer = () => { try { return JSON.parse(localStorage.getItem('gege-notif-hist') || '[]'); } catch (e) { return []; } };
+const notifLog = (n, res, ex) => { try { const H = histLer().filter((q) => q.id !== n.id); H.push({ id: n.id, t: n.t || Date.now(), app: n.app || '', txt: String((n.titulo || '') + ' ' + (n.texto || '')).replace(/\s+/g, ' ').trim().slice(0, 220), res, ...(ex || {}) }); localStorage.setItem('gege-notif-hist', JSON.stringify(H.slice(-400))); } catch (e) {} try { const l = JSON.parse(localStorage.getItem('gege-notif-log') || '[]'); l.push({ t: n.t || Date.now(), app: n.app || '', txt: String((n.titulo || '') + ' ' + (n.texto || '')).replace(/\s+/g, ' ').trim().slice(0, 140), res }); localStorage.setItem('gege-notif-log', JSON.stringify(l.slice(-12))); } catch (e) {} };
 let notifBusy = false;
 const _nat = () => typeof nativo === 'function' && nativo();
 function notifPlugin() { try { const c = window.Capacitor; return _nat() && c ? (c.Plugins && c.Plugins.GegeNotif) || (c.registerPlugin ? c.registerPlugin('GegeNotif') : null) : null; } catch (e) { return null; } }
@@ -1865,20 +1868,20 @@ async function processarNotifs(manual) {
       ids.push(n.id);
       if (set.has(n.id)) continue;
       set.add(n.id);
-      const mot = {}, x = lerNotifBanco(n, mot); if (!x) { notifLog(n, '⏭️ Ignorada: ' + (mot.r || 'não entendi')); continue; }
+      const mot = {}, x = lerNotifBanco(n, mot); if (!x) { notifLog(n, '⏭️ Ignorada: ' + (mot.r || 'não entendi'), {}); continue; }
       lidos++;
       const q = new Date(n.t || Date.now()), dia = q.getFullYear() + '-' + pad(q.getMonth() + 1) + '-' + pad(q.getDate()), mes = dia.slice(0, 7);
       const mesmos = doMes(mes).filter((y) => (y.tipo === 'entrada') === (x.tipo === 'entrada') && Math.abs((+y.valor || 0) - x.valor) < 0.011 && !y.grupo);
-      if (mesmos.some((y) => y.pago && !y.nid && y.venc && Math.abs(Date.parse(y.venc) - Date.parse(dia)) <= 864e5)) { notifLog(n, '⏭️ Já estava lançada (' + x.desc + ')'); continue; }
+      if (mesmos.some((y) => y.pago && !y.nid && y.venc && Math.abs(Date.parse(y.venc) - Date.parse(dia)) <= 864e5)) { notifLog(n, '⏭️ Já estava lançada (' + x.desc + ')', { tipo: x.tipo, valor: x.valor, desc: x.desc }); continue; }
       const aberto = x.cartao ? null : mesmos.find((y) => !y.pago);
       if (aberto) {
         const k = key(aberto), a = achar(k); if (!a) continue;
         if (a.id) await C.lanc.doc(a.id).update({ pago: true }); else await C.lanc.doc(instId(a)).set(corpo({ ...a, pago: true }));
-        quitados++; notifLog(n, '✅ Marcou como paga: ' + aberto.desc); continue;
+        quitados++; notifLog(n, '✅ Marcou como ' + (x.tipo === 'entrada' ? 'recebida' : 'paga') + ': ' + aberto.desc, { tipo: x.tipo, valor: x.valor, desc: aberto.desc, lid: aberto.id || instId(aberto), mes }); continue;
       }
       const b = { mes, tipo: x.tipo, desc: x.desc, valor: x.valor, cat: sugerir(x.desc, x.tipo), venc: dia, obs: '', pago: !x.cartao, classe: 'avulsa', criado: Date.now(), notif: true, nid: n.id };
       if (x.tipo !== 'entrada') b.forma = x.forma;
-      const r = await C.lanc.add(b); criados.push(r.id); if (!criados.ver) criados.ver = { id: r.id, tipo: x.tipo, mes }; notifLog(n, '✅ Lançou ' + (x.tipo === 'entrada' ? 'entrada' : 'despesa') + ': ' + x.desc + ' · R$ ' + String(x.valor.toFixed(2)).replace('.', ','));
+      const r = await C.lanc.add(b); criados.push(r.id); if (!criados.ver) criados.ver = { id: r.id, tipo: x.tipo, mes }; notifLog(n, '✅ Lançou ' + (x.tipo === 'entrada' ? 'entrada' : 'despesa') + ': ' + x.desc + ' · R$ ' + String(x.valor.toFixed(2)).replace('.', ','), { tipo: x.tipo, valor: x.valor, desc: x.desc, lid: r.id, mes });
       if (st.mes !== mes && !manual) { /* mantém o mês aberto */ }
     }
     try { localStorage.setItem('gege-notif-vistos', JSON.stringify([...set].slice(-500))); } catch (e) {}
@@ -1902,6 +1905,26 @@ async function verNotif() {
   } catch (x) { const mudou = !notifEst.ausente; notifEst = { ok: false, ausente: true, ativo: false, fila: 0, t: Date.now() }; if (mudou && st.tab === 'config') render(); }
 }
 const notifLogHtml = () => { let l = []; try { l = JSON.parse(localStorage.getItem('gege-notif-log') || '[]'); } catch (e) {} if (!l.length) return '<p class="muted" style="margin:0">Nenhuma notificação de banco foi lida ainda.</p>'; return '<div><b>Últimas notificações lidas</b></div>' + l.slice().reverse().slice(0, 6).map((e) => `<div class="muted" style="font-size:12px;margin-top:6px"><b>${esc(e.app || '')}</b> · ${esc(new Date(e.t).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }))}<br>${esc(e.txt)}<br>${esc(e.res)}</div>`).join(''); };
+function telaBanco() {
+  const H = histLer().filter((e) => { const d = new Date(e.t); return d.getFullYear() + '-' + pad(d.getMonth() + 1) === st.mes; }).sort((a, b) => b.t - a.t);
+  const bancos = [...new Set(H.map((e) => e.app || 'Banco'))].sort(), fb = bancos.includes(st.bancoF) ? st.bancoF : '', fs = st.bancoS || 'todas';
+  const ok = (e) => String(e.res).startsWith('✅'), L = H.filter((e) => (!fb || (e.app || 'Banco') === fb) && (fs === 'todas' || (fs === 'lancadas') === ok(e)));
+  const ent = sum(H.filter((e) => ok(e) && e.tipo === 'entrada' && (!fb || e.app === fb)).map((e) => ({ valor: e.valor }))), sai = sum(H.filter((e) => ok(e) && e.tipo !== 'entrada' && e.tipo && (!fb || e.app === fb)).map((e) => ({ valor: e.valor })));
+  const DOW = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'], hj = hoje(), por = new Map();
+  for (const e of L) { const d = new Date(e.t), k = d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); if (!por.has(k)) por.set(k, []); por.get(k).push(e); }
+  const grupos = [...por].map(([k, l]) => { const d = new Date(+k.slice(0, 4), +k.slice(5, 7) - 1, +k.slice(8, 10)), fe = st.fechados.has('b' + k), rot = k === hj ? 'Hoje · ' : k === maisDias(-1) ? 'Ontem · ' : '';
+    return `<button type="button" class="secao${k === hj ? ' warn' : ''}" data-act="dia-tg" data-k="${esc('b' + k)}" aria-expanded="${!fe}"><span>${fe ? '▸' : '▾'} ${k === hj ? '📌' : '🗓️'} ${rot}${k.slice(8, 10)}/${k.slice(5, 7)} · ${DOW[d.getDay()]} · ${l.length} ${l.length === 1 ? 'notificação' : 'notificações'}</span></button>` + (fe ? '' : l.map((e) => {
+      const bom = ok(e), hora = new Date(e.t).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }), lanc1 = e.lid && lanc.find((q) => q.id === e.lid);
+      return `<div class="row" style="grid-template-columns:minmax(0,1fr);gap:4px"><div><strong>🏦 ${esc(e.app || 'Banco')} · ${hora}${e.valor ? ' · ' + (e.tipo === 'entrada' ? '＋ ' : '－ ') + brl(e.valor) : ''}</strong></div><div class="muted" style="font-size:.85rem">${esc(e.txt)}</div><div style="font-size:.85rem;color:var(${bom ? '--ok' : '--muted'})">${esc(e.res)}</div>${lanc1 ? `<div><button type="button" class="btn ghost" style="padding:6px 12px;font-size:.8rem" data-act="ver-lanc" data-id="${esc(e.lid)}" data-tipo="${esc(e.tipo || 'saida')}" data-mes="${esc(lanc1.mes || st.mes)}">👁 Ver lançamento</button></div>` : ''}</div>`; }).join(''));
+  }).join('');
+  const chip = (act, k, l, on) => `<button type="button" class="btn ${on ? '' : 'ghost'}" style="padding:6px 12px;font-size:.8rem" data-act="${act}" data-k="${esc(k)}">${esc(l)}</button>`;
+  return titulo('Notificações do banco', 'Tudo que o celular recebeu dos bancos, por dia') + stepHtml() +
+    `<div class="card"><div class="g2"><div><small class="muted">Entradas lançadas</small><div><b>${brl(ent)}</b></div></div><div><small class="muted">Despesas lançadas</small><div><b>${brl(sai)}</b></div></div></div>
+    <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:10px">${chip('banco-s', 'todas', 'Todas (' + H.length + ')', fs === 'todas')}${chip('banco-s', 'lancadas', 'Lançadas (' + H.filter(ok).length + ')', fs === 'lancadas')}${chip('banco-s', 'ignoradas', 'Ignoradas (' + H.filter((e) => !ok(e)).length + ')', fs === 'ignoradas')}</div>
+    ${bancos.length > 1 ? `<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px">${chip('banco-f', '', 'Todos os bancos', !fb)}${bancos.map((b) => chip('banco-f', b, b, fb === b)).join('')}</div>` : ''}
+    <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:10px"><button type="button" class="btn ghost" style="padding:6px 12px;font-size:.8rem" data-act="notif-ler">📥 Ler agora</button><button type="button" class="btn ghost" style="padding:6px 12px;font-size:.8rem" data-act="tab" data-k="config">⚙️ Ajustes da leitura</button></div></div>
+    <div class="card">${grupos || '<div class="empty">Nenhuma notificação de banco neste mês ainda. Com o acesso às notificações ligado (Ajustes), tudo que chegar do banco aparece aqui e já vira lançamento.</div>'}</div>`;
+}
 const notifCard = () => {
   const teste = canWrite ? `<label class="f">Testar com o texto de uma notificação<textarea id="notif-teste" rows="3" placeholder="Cole aqui, por exemplo: Você enviou um Pix de R$ 50,00 pra MERCADO"></textarea></label><button class="btn ghost wide" data-act="notif-testar">🧪 Testar e lançar</button>` : '';
   let est;
