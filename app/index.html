@@ -8,7 +8,7 @@
 <style>:root{padding-top:env(safe-area-inset-top,0px)}body{margin:0;font-size:14px}img{max-width:100%}[hidden]{display:none!important}</style>
 </head><body>
 <script>
-window.GEGE_V = 32; window.GEGE_NATIVO = 3; window.GEGE_NOME = '4.0';
+window.GEGE_V = 33; window.GEGE_NATIVO = 3; window.GEGE_NOME = '4.1';
 (function () {
   try {
     if (window.__gegeAtual) return;
@@ -366,7 +366,7 @@ function achar(k) { const [t, a, m] = k.split(':'); return t === 'i' ? lanc.find
 function rowHtml(x) {
   const [k, t] = estado(x);
   const p = parc(x), pp = p ? p.split('/') : null;
-  const meta = [pp ? (pp[0] === pp[1] ? 'última parcela (' + p + ') 🎉' : 'parcela ' + p + ', faltam ' + (pp[1] - pp[0])) : '', x.cat, x.forma, x.rid && !pp ? 'repete todo ' + ((rec.find((r) => r.id === x.rid) || {}).freq === 'anual' ? 'ano' : 'mês') : '', x.total && +x.total !== +x.valor ? 'conta inteira ' + brl(x.total) : '', x.obs].filter(Boolean).map(esc).join(' · ');
+  const meta = [pp ? (pp[0] === pp[1] ? 'última parcela (' + p + ') 🎉' : 'parcela ' + p + ', faltam ' + (pp[1] - pp[0])) : '', x.cat, x.forma, x.notif ? '🔔 notificação do banco' : '', x.rid && !pp ? 'repete todo ' + ((rec.find((r) => r.id === x.rid) || {}).freq === 'anual' ? 'ano' : 'mês') : '', x.total && +x.total !== +x.valor ? 'conta inteira ' + brl(x.total) : '', x.obs].filter(Boolean).map(esc).join(' · ');
   const ent = x.tipo === 'entrada', quando = x.pago ? '' : t;
   const meta2 = [quando, meta].filter(Boolean).join(' · ');
   const btn = x.pago ? `<button class="st ok" data-act="pagar" data-k="${esc(key(x))}" ${canWrite ? '' : 'disabled'} aria-label="${ent ? 'Recebido' : 'Pago'}. Toque para desfazer">✓ ${ent ? 'Recebido' : 'Pago'}</button>`
@@ -514,6 +514,7 @@ function telaConfig() {
   <div class="card"><div><h2>Jeito dos recados</h2><p class="sub">Os avisos que aparecem no início e em despesas</p></div>
     <div class="seg" role="group" aria-label="Jeito dos recados">${[['engracado','Engraçado 😜','Com piada e puxão de orelha'],['direto','Direto 🎯','Só os números, sem graça']].map(([k, l, d]) => `<button type="button" data-act="cfg-tom" data-k="${k}" aria-pressed="${k === tom}"><b>${l}</b><small>${d}</small></button>`).join('')}</div></div>
   ${avisosHtml()}
+  ${notifCard()}
   ${updCard()}${atualizaHtml()}
   ${aparenciaHtml()}
   <div class="card"><div><h2>💳 Teto dos cartões</h2><p class="sub">Total que você aceita gastar por mês somando todas as compras no cartão. Vazio = usa o limite de "Cartões e parcelados" abaixo; se ele também estiver vazio, R$ 900 do plano.</p></div>
@@ -861,6 +862,7 @@ function render() {
   const t = st.tab;
   const volta = t !== 'inicio' ? `<button class="voltar" data-act="voltar" aria-label="Voltar para a tela anterior">‹ Voltar</button>` : '';
   $view.innerHTML = volta + subnavHtml(t) + (t === 'plano' ? telaPlano() : t === 'despesas' ? telaLista('saida') : t === 'recebimentos' ? telaLista('entrada') : t === 'objetivos' ? telaObjetivos() : t === 'estatisticas' ? telaEstat() : t === 'calendario' ? telaCal() : t === 'config' ? telaConfig() : telaInicio());
+  if (t === 'config') verNotif();
   if (st.rolarHoje && (t === 'despesas' || t === 'recebimentos')) { st.rolarHoje = false; const eh = document.getElementById('dia-hoje'); if (eh) setTimeout(() => eh.scrollIntoView({ block: 'center' }), 30); }
   $fab.hidden = !canWrite || t === 'config' || t === 'plano' || t === 'inicio';
   $fab.setAttribute('aria-label', t === 'objetivos' ? 'Criar objetivo' : t === 'recebimentos' ? 'Adicionar recebimento' : 'Adicionar despesa');
@@ -1400,7 +1402,7 @@ async function buscarAtualizacao(manual) {
 }
 function updPendente() { try { const v = +localStorage.getItem('gege-app-v') || 0; if (v > (window.GEGE_V || 0) && localStorage.getItem('gege-app-html')) return JSON.parse(localStorage.getItem('gege-app-info') || '{}'); } catch (e) {} return null; }
 const updCard = () => { const j = updPendente(); return j ? `<div class="card upd-card"><div><h2>🎁 Atualização ${esc(j.nome || '')} disponível</h2><p class="sub">${esc(j.novidades || 'Versão nova pronta para usar.')} Seus dados continuam.</p></div><button class="btn" data-act="upd-aplicar">Atualizar agora</button></div>` : ''; };
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') buscarAtualizacao(false); });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { buscarAtualizacao(false); setTimeout(() => processarNotifs(), 600); } });
 const atualizaHtml = () => `<div class="card"><div><h2>📲 Atualizações</h2><p class="sub">Versão ${esc(window.GEGE_NOME || '')}. O app procura versão nova sozinho e atualiza sem reinstalar e sem perder nada.</p></div><button type="button" class="btn ghost" data-act="upd-buscar">Procurar atualização agora</button></div>`;
 
 /* ---------- avisos no celular ---------- */
@@ -1677,6 +1679,9 @@ document.addEventListener('click', async (ev) => {
   else if (a === 'filtro') { st.filtro = k; render(); }
   else if (a === 'dia') { st.dia = k; render(); }
   else if (a === 'rap-sai' || a === 'rap-ent') { const rv = val('rap-in').trim(); if (rv) lancarRapido((a === 'rap-ent' ? '+' : '') + rv); else if (a === 'rap-ent') { $ed._c = { kind: 'novo', tipo: 'entrada', classe: 'avulsa', freq: 'mensal', dur: 'sempre', v: {}, recebida: true }; novoForm(); } else { $ed._c = null; novoForm(); } }
+  else if (a === 'notif-ativar') { const P = notifPlugin(); if (P) P.abrirAjustes().catch(() => toast('⚠️ Abra: Configurações › Notificações › Acesso às notificações.')); }
+  else if (a === 'notif-ler') { processarNotifs().then((n) => { if (!n) toast('Nenhuma notificação nova de banco.'); notifEst.t = 0; verNotif(); }); }
+  else if (a === 'notif-testar') { const tx = val('notif-teste').trim(); if (!tx) toast('Cole o texto de uma notificação primeiro.'); else processarNotifs([{ id: 'teste-' + Date.now(), app: 'Teste', titulo: '', texto: tx, t: Date.now() }]); }
   else if (a === 'new-ent') { $ed._c = { kind: 'novo', tipo: 'entrada', classe: 'avulsa', freq: 'mensal', dur: 'sempre', v: {}, recebida: true }; novoForm(); }
   else if (a === 'new') { if (st.tab === 'objetivos') objForm({ nome: '', guardado: 0 }); else { $ed._c = null; novoForm(); } }
   else if (a === 'seg' && el.dataset.n === 'etipo') trocarTipoEdit(el.dataset.k);
@@ -1816,6 +1821,86 @@ function restaurar() {
   ['lancamentos', 'recorrentes', 'objetivos', 'config'].forEach(avisar); fechar(); toast('🎉 Backup restaurado! Tudo de volta no lugar.'); ir('inicio');
 }
 
+/* ---------- 4.1: lançar pelas notificações dos bancos ---------- */
+const NOTIF_EXCL = /c[oó]digo|token|senha|promo[cç]|oferta|limite|fatura (fechou|fechada|vence|dispon)|pontos|simula[cç]|empr[eé]stimo|seguro|invista|investimento dispon/i;
+function lerNotifBanco(n) {
+  const txt = String((n.titulo || '') + ' ' + (n.texto || '')).replace(/\s+/g, ' ').trim();
+  if (!txt || NOTIF_EXCL.test(txt)) return null;
+  const m = txt.match(/R\$\s?(\d{1,3}(?:\.\d{3})*,\d{2}|\d+,\d{2})/); if (!m) return null;
+  const valor = parseV(m[1]); if (!(valor > 0)) return null;
+  const saiu = /voc[êe] (enviou|fez um pix|transferiu|pagou)|pix enviado|transfer[êe]ncia enviada|pagamento (efetuado|realizado)|compra (aprovada|no (d[eé]bito|cart[aã]o)|realizada)|d[eé]bito (em conta|autorizado)|saque|boleto pago|fatura paga/i.test(txt);
+  const entrou = /voc[êe] recebeu|pix recebido|transfer[êe]ncia recebida|cr[eé]dito em conta|dep[oó]sito (recebido|realizado)|sal[aá]rio/i.test(txt);
+  const tipo = entrou && !saiu ? 'entrada' : saiu && !entrou ? 'saida' : null; if (!tipo) return null;
+  const apos = (re) => { const r = txt.match(re); return r ? r[1].replace(/\s+(em|às|as|no dia|via)\s+\d.*$/i, '').replace(/\s+(no|na|com|do|da)\s+(cart[aã]o|d[eé]bito|cr[eé]dito).*$/i, '').replace(/[.!\s]+$/, '').trim() : ''; };
+  let desc = tipo === 'saida' ? (apos(/\b(?:pra|para)\s+(.+)$/i) || apos(/R\$\s?[\d.]+,\d{2}\s+(?:em|no|na)\s+(.+)$/i)) : apos(/R\$\s?[\d.]+,\d{2}\s+(?:de|do|da)\s+(.+)$/i);
+  if (!desc) desc = /boleto/i.test(txt) ? 'BOLETO' : /saque/i.test(txt) ? 'SAQUE DINHEIRO BANCO 24H' : String(n.app || 'BANCO') + (tipo === 'entrada' ? ' ENTRADA' : ' DESPESA');
+  const cartao = tipo === 'saida' && /cart[aã]o de cr[eé]dito|no cr[eé]dito|compra (aprovada|no cart)/i.test(txt) && !/d[eé]bito|pix/i.test(txt);
+  const app = String(n.app || '').toLowerCase();
+  const forma = !cartao ? FORMAS[0] : /nubank|nu /.test(app) ? 'Cartão Nubank' : /santander/.test(app) ? 'Cartão Santander' : 'Cartão Bradesco';
+  return { tipo, valor, desc: desc.toUpperCase().slice(0, 60), cartao, forma };
+}
+let notifBusy = false;
+const _nat = () => typeof nativo === 'function' && nativo();
+function notifPlugin() { try { const c = window.Capacitor; return _nat() && c ? (c.Plugins && c.Plugins.GegeNotif) || (c.registerPlugin ? c.registerPlugin('GegeNotif') : null) : null; } catch (e) { return null; } }
+async function processarNotifs(manual) {
+  if (notifBusy || !canWrite || !lanc) return 0;
+  notifBusy = true;
+  try {
+    const P = notifPlugin(); let itens = manual;
+    if (!itens) { if (!P) return 0; try { const r = await P.pendentes(); itens = (r && r.itens) || []; } catch (e) { return 0; } }
+    if (!itens.length) return 0;
+    let vistos = []; try { vistos = JSON.parse(localStorage.getItem('gege-notif-vistos') || '[]'); } catch (e) {}
+    const set = new Set(vistos), ids = [], criados = []; let quitados = 0, lidos = 0;
+    for (const n of itens.slice().sort((a, b) => (a.t || 0) - (b.t || 0))) {
+      ids.push(n.id);
+      if (set.has(n.id)) continue;
+      set.add(n.id);
+      const x = lerNotifBanco(n); if (!x) continue;
+      lidos++;
+      const q = new Date(n.t || Date.now()), dia = q.getFullYear() + '-' + pad(q.getMonth() + 1) + '-' + pad(q.getDate()), mes = dia.slice(0, 7);
+      const mesmos = doMes(mes).filter((y) => (y.tipo === 'entrada') === (x.tipo === 'entrada') && Math.abs((+y.valor || 0) - x.valor) < 0.011 && !y.grupo);
+      if (mesmos.some((y) => y.pago && !y.nid && y.venc && Math.abs(Date.parse(y.venc) - Date.parse(dia)) <= 864e5)) continue;
+      const aberto = x.cartao ? null : mesmos.find((y) => !y.pago);
+      if (aberto) {
+        const k = key(aberto), a = achar(k); if (!a) continue;
+        if (a.id) await C.lanc.doc(a.id).update({ pago: true }); else await C.lanc.doc(instId(a)).set(corpo({ ...a, pago: true }));
+        quitados++; continue;
+      }
+      const b = { mes, tipo: x.tipo, desc: x.desc, valor: x.valor, cat: sugerir(x.desc, x.tipo), venc: dia, obs: '', pago: !x.cartao, classe: 'avulsa', criado: Date.now(), notif: true, nid: n.id };
+      if (x.tipo !== 'entrada') b.forma = x.forma;
+      const r = await C.lanc.add(b); criados.push(r.id);
+      if (st.mes !== mes && !manual) { /* mantém o mês aberto */ }
+    }
+    try { localStorage.setItem('gege-notif-vistos', JSON.stringify([...set].slice(-500))); } catch (e) {}
+    if (!manual && P) { try { await P.limpar({ ids }); } catch (e) {} }
+    if (criados.length || quitados) {
+      desfazerUlt = criados.map((id) => ({ id, dados: null }));
+      const txt = '🔔 ' + (criados.length ? criados.length + (criados.length === 1 ? ' lançamento' : ' lançamentos') : '') + (criados.length && quitados ? ' e ' : '') + (quitados ? quitados + (quitados === 1 ? ' conta marcada' : ' contas marcadas') + ' como paga' + (quitados === 1 ? '' : 's') : '') + ' pelas notificações';
+      if (criados.length) mostrarUndo(txt); else toast(txt);
+    } else if (manual) toast('🤔 Não entendi essa mensagem. Ela precisa ter o valor em R$ e dizer se foi enviado ou recebido.');
+    return criados.length + quitados;
+  } catch (e) { return 0; } finally { notifBusy = false; }
+}
+let notifEst = { ok: false, ausente: false, ativo: false, fila: 0, t: 0 };
+async function verNotif() {
+  if (Date.now() - notifEst.t < 3000) return; notifEst.t = Date.now();
+  const P = notifPlugin(); if (!P) return;
+  try {
+    const e = await P.estado(), f = await P.pendentes(), novo = { ok: true, ausente: false, ativo: !!(e && e.ativo), fila: ((f && f.itens) || []).length, t: Date.now() };
+    const mudou = !notifEst.ok || novo.ativo !== notifEst.ativo || novo.fila !== notifEst.fila; notifEst = novo; if (mudou && st.tab === 'config') render();
+  } catch (x) { const mudou = !notifEst.ausente; notifEst = { ok: false, ausente: true, ativo: false, fila: 0, t: Date.now() }; if (mudou && st.tab === 'config') render(); }
+}
+const notifCard = () => {
+  const teste = canWrite ? `<label class="f">Testar com o texto de uma notificação<textarea id="notif-teste" rows="3" placeholder="Cole aqui, por exemplo: Você enviou um Pix de R$ 50,00 pra MERCADO"></textarea></label><button class="btn ghost wide" data-act="notif-testar">🧪 Testar e lançar</button>` : '';
+  let est;
+  if (!_nat()) est = '<p class="muted" style="margin:0">A leitura automática funciona no app instalado no celular (APK). Aqui você pode só testar como o texto é entendido.</p>';
+  else if (notifEst.ausente) est = '<p class="muted" style="margin:0">⚠️ Este celular ainda está com o app antigo. Instale o APK novo (versão 4.1): GitHub › contas-app › Releases.</p>';
+  else if (!notifEst.ok) est = '<p class="muted" style="margin:0">Verificando…</p>';
+  else if (!notifEst.ativo) est = '<p class="muted" style="margin:0">Falta uma permissão. Toque no botão, escolha <b>Gege Finance</b> na lista e ligue <b>Permitir acesso às notificações</b>. Depois volte para cá.</p><button class="btn wide" data-act="notif-ativar">🔔 Ativar nas configurações do Android</button>';
+  else est = `<p class="muted" style="margin:0">✅ Ativo. O app guarda as notificações de Bradesco, Nubank, Itaú, Santander, Inter, C6, Caixa, Banco do Brasil e outros, e lança quando você abre o app.${notifEst.fila ? ' Aguardando leitura: ' + notifEst.fila + '.' : ''}</p><button class="btn ghost wide" data-act="notif-ler">📥 Ler agora</button>`;
+  return `<div class="card"><div><h2>🔔 Lançar pelas notificações do banco</h2><p class="sub">Pix, compras e depósitos viram lançamentos sozinhos. Se a conta já estava cadastrada com o mesmo valor, ela só é marcada como paga, sem duplicar. Só o texto das notificações de bancos é lido, e fica neste celular.</p></div>${est}${teste}</div>`;
+};
+
 (async () => {
   const h = location.hash.slice(1); if (okTab(h)) st.tab = h;
   try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) {}
@@ -1830,6 +1915,7 @@ function restaurar() {
   setTimeout(() => { try { localStorage.setItem('gege-tentativas', '0'); } catch (e) {} const pend = updPendente(); if (pend) avisoAtualizacao('pronta', pend); buscarAtualizacao(false); }, 3000);
   sub(C.lanc, (v) => { lanc = v; }); sub(C.rec, (v) => { rec = v; }); sub(C.obj, (v) => { obj = v; });
   render();
+  setTimeout(() => processarNotifs(), 1800);
   if (!nativo() && 'serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('./sw.js').catch(() => {});
 })();
 </script>
