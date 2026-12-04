@@ -8,7 +8,7 @@
 <style>:root{padding-top:env(safe-area-inset-top,0px)}body{margin:0;font-size:14px}img{max-width:100%}[hidden]{display:none!important}</style>
 </head><body>
 <script>
-window.GEGE_V = 20; window.GEGE_NATIVO = 3; window.GEGE_NOME = '2.9';
+window.GEGE_V = 21; window.GEGE_NATIVO = 3; window.GEGE_NOME = '3.0';
 (function () {
   try {
     if (window.__gegeAtual) return;
@@ -595,7 +595,7 @@ function telaLista(tipo) {
 function telaInicio() {
   const all = doMes(st.mes), sai = all.filter((x) => x.tipo !== 'entrada'), prevE = sum(all.filter((x) => x.tipo === 'entrada'));
   const comLimite = Object.values(cfg.tetos || {}).some((t) => +t > 0);
-  return `<div class="head">${titulo('Oi, ' + esc(cfg.nome || 'Gessyca') + ' 👋', 'Bora ver como anda o dinheiro?')}<button class="gear" data-act="tab" data-k="config" aria-label="Configurações">⚙️</button></div>` + stepHtml() + hojeHtml(st.mes) + agoraHtml(st.mes) + semanaHtml(st.mes) + painelHtml(st.mes) +
+  return `<div class="head">${titulo('Oi, ' + esc(cfg.nome || 'Gessyca') + ' 👋', 'Bora ver como anda o dinheiro?')}<button class="gear" data-act="tab" data-k="config" aria-label="Configurações">⚙️</button></div>` + stepHtml() + hojeHtml(st.mes) + lancHojeHtml(st.mes) + agoraHtml(st.mes) + semanaHtml(st.mes) + painelHtml(st.mes) +
     `<div class="card"><div class="head"><h2>🏁 Objetivos</h2><button class="link" data-act="tab" data-k="objetivos">Ver todos</button></div>${obj.length ? obj.slice(0, 2).map(goalHtml).join('') : '<div class="empty">Crie seu primeiro objetivo e acompanhe quanto já guardou.<br><button class="link" data-act="tab" data-k="objetivos">Criar objetivo</button></div>'}</div>` + recHtml(st.mes, 3) +
     `<button class="card dobra" data-act="tab" data-k="plano"><span>💡 Plano e estratégia de economia</span><b>ver ›</b></button>
     <div class="card"><div class="head"><h2>${comLimite ? '🎯 Orçamento do mês' : '🧭 Para onde vai o dinheiro'}</h2><button class="link" data-act="tab" data-k="estatisticas">Ver tudo</button></div>${comLimite ? orcHtml(st.mes, 4) : ondeVai(sai, prevE)}</div>`;
@@ -658,6 +658,11 @@ function hojeHtml(m) {
   return `<section class="hoje ${k}" aria-label="Situação de hoje"><div class="h-top"><div><div class="h-l">${rot}</div><div class="h-v">${big}</div></div>${S ? rosca(P / S) : ''}</div><p class="h-t">${esc(txt)}</p>
     <div class="h-f"><span>Falta pagar ${brl(S - P)}</span>${atual ? `<span>Vence em 7 dias: ${brl(sum(prox))}${prox.length ? ' (' + prox.length + (prox.length === 1 ? ' conta)' : ' contas)') : ''}</span>` : ''}</div>${rapido}</section>`;
 }
+function lancHojeHtml(m) {
+  const hj = hoje(), l = doMes(m).filter((x) => x.tipo !== 'entrada' && !x.imp && !x.grupo && x.venc === hj && x.pago).sort(ordem);
+  if (!l.length) return '';
+  return `<div class="card"><div class="head"><h2>📝 Lançado hoje</h2><button class="link" data-act="tab" data-k="despesas">Ver despesas</button></div><div class="rows">${l.slice(0, 6).map(rowHtml).join('')}</div><p class="muted" style="margin:6px 2px 0">Total de hoje: ${brl(sum(l))}. Toque na linha para editar ou excluir.</p></div>`;
+}
 function agoraHtml(m) {
   const sai = doMes(m).filter((x) => x.tipo !== 'entrada' && !x.pago).sort(ordem), atual = m === hoje().slice(0, 7), fim = maisDias(7);
   let l = atual ? sai.filter((x) => x.venc && x.venc <= fim) : [], tit = '⏰ Para pagar agora';
@@ -675,7 +680,7 @@ async function lancarRapido(txt) {
   if (!desc || !(valor > 0)) { toast('✏️ Escreva o nome e o valor. Ex.: mercado 85,90'); return; }
   const hj = hoje(), cat = sugerir(desc, 'saida');
   try { const r = await C.lanc.add({ mes: hj.slice(0, 7), tipo: 'saida', desc, valor, cat, venc: hj, obs: '', pago: true, classe: 'avulsa', forma: FORMAS[0] });
-    desfazerUlt = [{ id: r.id, dados: null }]; st.mes = hj.slice(0, 7);
+    desfazerUlt = [{ id: r.id, dados: null }]; st.mes = hj.slice(0, 7); st.dobra.pagas = true;
     mostrarUndo('✅ ' + desc + ' ' + brl(valor) + ' · ' + cat + ' (já como pago)'); render(); }
   catch (e) { toast('⚠️ Não consegui lançar agora.'); }
 }
