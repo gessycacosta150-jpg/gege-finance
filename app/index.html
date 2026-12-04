@@ -8,7 +8,7 @@
 <style>:root{padding-top:env(safe-area-inset-top,0px)}body{margin:0;font-size:14px}img{max-width:100%}[hidden]{display:none!important}</style>
 </head><body>
 <script>
-window.GEGE_V = 33; window.GEGE_NATIVO = 3; window.GEGE_NOME = '4.1';
+window.GEGE_V = 34; window.GEGE_NATIVO = 3; window.GEGE_NOME = '4.2';
 (function () {
   try {
     if (window.__gegeAtual) return;
@@ -1823,14 +1823,16 @@ function restaurar() {
 
 /* ---------- 4.1: lançar pelas notificações dos bancos ---------- */
 const NOTIF_EXCL = /c[oó]digo|token|senha|promo[cç]|oferta|limite|fatura (fechou|fechada|vence|dispon)|pontos|simula[cç]|empr[eé]stimo|seguro|invista|investimento dispon/i;
-function lerNotifBanco(n) {
+function lerNotifBanco(n, mot) {
+  mot = mot || {};
   const txt = String((n.titulo || '') + ' ' + (n.texto || '')).replace(/\s+/g, ' ').trim();
-  if (!txt || NOTIF_EXCL.test(txt)) return null;
-  const m = txt.match(/R\$\s?(\d{1,3}(?:\.\d{3})*,\d{2}|\d+,\d{2})/); if (!m) return null;
-  const valor = parseV(m[1]); if (!(valor > 0)) return null;
+  if (!txt) { mot.r = 'sem texto'; return null; }
+  if (NOTIF_EXCL.test(txt)) { mot.r = 'parece código, oferta ou aviso (não é movimentação)'; return null; }
+  const m = txt.match(/R\$\s?(\d{1,3}(?:\.\d{3})*,\d{2}|\d+,\d{2})/); if (!m) { mot.r = 'sem valor em R$ no texto'; return null; }
+  const valor = parseV(m[1]); if (!(valor > 0)) { mot.r = 'valor zerado'; return null; }
   const saiu = /voc[êe] (enviou|fez um pix|transferiu|pagou)|pix enviado|transfer[êe]ncia enviada|pagamento (efetuado|realizado)|compra (aprovada|no (d[eé]bito|cart[aã]o)|realizada)|d[eé]bito (em conta|autorizado)|saque|boleto pago|fatura paga/i.test(txt);
   const entrou = /voc[êe] recebeu|pix recebido|transfer[êe]ncia recebida|cr[eé]dito em conta|dep[oó]sito (recebido|realizado)|sal[aá]rio/i.test(txt);
-  const tipo = entrou && !saiu ? 'entrada' : saiu && !entrou ? 'saida' : null; if (!tipo) return null;
+  const tipo = entrou && !saiu ? 'entrada' : saiu && !entrou ? 'saida' : null; if (!tipo) { mot.r = 'não diz se foi enviado ou recebido'; return null; }
   const apos = (re) => { const r = txt.match(re); return r ? r[1].replace(/\s+(em|às|as|no dia|via)\s+\d.*$/i, '').replace(/\s+(no|na|com|do|da)\s+(cart[aã]o|d[eé]bito|cr[eé]dito).*$/i, '').replace(/[.!\s]+$/, '').trim() : ''; };
   let desc = tipo === 'saida' ? (apos(/\b(?:pra|para)\s+(.+)$/i) || apos(/R\$\s?[\d.]+,\d{2}\s+(?:em|no|na)\s+(.+)$/i)) : apos(/R\$\s?[\d.]+,\d{2}\s+(?:de|do|da)\s+(.+)$/i);
   if (!desc) desc = /boleto/i.test(txt) ? 'BOLETO' : /saque/i.test(txt) ? 'SAQUE DINHEIRO BANCO 24H' : String(n.app || 'BANCO') + (tipo === 'entrada' ? ' ENTRADA' : ' DESPESA');
@@ -1839,6 +1841,7 @@ function lerNotifBanco(n) {
   const forma = !cartao ? FORMAS[0] : /nubank|nu /.test(app) ? 'Cartão Nubank' : /santander/.test(app) ? 'Cartão Santander' : 'Cartão Bradesco';
   return { tipo, valor, desc: desc.toUpperCase().slice(0, 60), cartao, forma };
 }
+const notifLog = (n, res) => { try { const l = JSON.parse(localStorage.getItem('gege-notif-log') || '[]'); l.push({ t: n.t || Date.now(), app: n.app || '', txt: String((n.titulo || '') + ' ' + (n.texto || '')).replace(/\s+/g, ' ').trim().slice(0, 140), res }); localStorage.setItem('gege-notif-log', JSON.stringify(l.slice(-12))); } catch (e) {} };
 let notifBusy = false;
 const _nat = () => typeof nativo === 'function' && nativo();
 function notifPlugin() { try { const c = window.Capacitor; return _nat() && c ? (c.Plugins && c.Plugins.GegeNotif) || (c.registerPlugin ? c.registerPlugin('GegeNotif') : null) : null; } catch (e) { return null; } }
@@ -1855,20 +1858,20 @@ async function processarNotifs(manual) {
       ids.push(n.id);
       if (set.has(n.id)) continue;
       set.add(n.id);
-      const x = lerNotifBanco(n); if (!x) continue;
+      const mot = {}, x = lerNotifBanco(n, mot); if (!x) { notifLog(n, '⏭️ Ignorada: ' + (mot.r || 'não entendi')); continue; }
       lidos++;
       const q = new Date(n.t || Date.now()), dia = q.getFullYear() + '-' + pad(q.getMonth() + 1) + '-' + pad(q.getDate()), mes = dia.slice(0, 7);
       const mesmos = doMes(mes).filter((y) => (y.tipo === 'entrada') === (x.tipo === 'entrada') && Math.abs((+y.valor || 0) - x.valor) < 0.011 && !y.grupo);
-      if (mesmos.some((y) => y.pago && !y.nid && y.venc && Math.abs(Date.parse(y.venc) - Date.parse(dia)) <= 864e5)) continue;
+      if (mesmos.some((y) => y.pago && !y.nid && y.venc && Math.abs(Date.parse(y.venc) - Date.parse(dia)) <= 864e5)) { notifLog(n, '⏭️ Já estava lançada (' + x.desc + ')'); continue; }
       const aberto = x.cartao ? null : mesmos.find((y) => !y.pago);
       if (aberto) {
         const k = key(aberto), a = achar(k); if (!a) continue;
         if (a.id) await C.lanc.doc(a.id).update({ pago: true }); else await C.lanc.doc(instId(a)).set(corpo({ ...a, pago: true }));
-        quitados++; continue;
+        quitados++; notifLog(n, '✅ Marcou como paga: ' + aberto.desc); continue;
       }
       const b = { mes, tipo: x.tipo, desc: x.desc, valor: x.valor, cat: sugerir(x.desc, x.tipo), venc: dia, obs: '', pago: !x.cartao, classe: 'avulsa', criado: Date.now(), notif: true, nid: n.id };
       if (x.tipo !== 'entrada') b.forma = x.forma;
-      const r = await C.lanc.add(b); criados.push(r.id);
+      const r = await C.lanc.add(b); criados.push(r.id); notifLog(n, '✅ Lançou ' + (x.tipo === 'entrada' ? 'entrada' : 'despesa') + ': ' + x.desc + ' · R$ ' + String(x.valor.toFixed(2)).replace('.', ','));
       if (st.mes !== mes && !manual) { /* mantém o mês aberto */ }
     }
     try { localStorage.setItem('gege-notif-vistos', JSON.stringify([...set].slice(-500))); } catch (e) {}
@@ -1878,6 +1881,7 @@ async function processarNotifs(manual) {
       const txt = '🔔 ' + (criados.length ? criados.length + (criados.length === 1 ? ' lançamento' : ' lançamentos') : '') + (criados.length && quitados ? ' e ' : '') + (quitados ? quitados + (quitados === 1 ? ' conta marcada' : ' contas marcadas') + ' como paga' + (quitados === 1 ? '' : 's') : '') + ' pelas notificações';
       if (criados.length) mostrarUndo(txt); else toast(txt);
     } else if (manual) toast('🤔 Não entendi essa mensagem. Ela precisa ter o valor em R$ e dizer se foi enviado ou recebido.');
+    if (st.tab === 'config') render();
     return criados.length + quitados;
   } catch (e) { return 0; } finally { notifBusy = false; }
 }
@@ -1890,6 +1894,7 @@ async function verNotif() {
     const mudou = !notifEst.ok || novo.ativo !== notifEst.ativo || novo.fila !== notifEst.fila; notifEst = novo; if (mudou && st.tab === 'config') render();
   } catch (x) { const mudou = !notifEst.ausente; notifEst = { ok: false, ausente: true, ativo: false, fila: 0, t: Date.now() }; if (mudou && st.tab === 'config') render(); }
 }
+const notifLogHtml = () => { let l = []; try { l = JSON.parse(localStorage.getItem('gege-notif-log') || '[]'); } catch (e) {} if (!l.length) return '<p class="muted" style="margin:0">Nenhuma notificação de banco foi lida ainda.</p>'; return '<div><b>Últimas notificações lidas</b></div>' + l.slice().reverse().slice(0, 6).map((e) => `<div class="muted" style="font-size:12px;margin-top:6px"><b>${esc(e.app || '')}</b> · ${esc(new Date(e.t).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }))}<br>${esc(e.txt)}<br>${esc(e.res)}</div>`).join(''); };
 const notifCard = () => {
   const teste = canWrite ? `<label class="f">Testar com o texto de uma notificação<textarea id="notif-teste" rows="3" placeholder="Cole aqui, por exemplo: Você enviou um Pix de R$ 50,00 pra MERCADO"></textarea></label><button class="btn ghost wide" data-act="notif-testar">🧪 Testar e lançar</button>` : '';
   let est;
@@ -1898,7 +1903,7 @@ const notifCard = () => {
   else if (!notifEst.ok) est = '<p class="muted" style="margin:0">Verificando…</p>';
   else if (!notifEst.ativo) est = '<p class="muted" style="margin:0">Falta uma permissão. Toque no botão, escolha <b>Gege Finance</b> na lista e ligue <b>Permitir acesso às notificações</b>. Depois volte para cá.</p><button class="btn wide" data-act="notif-ativar">🔔 Ativar nas configurações do Android</button>';
   else est = `<p class="muted" style="margin:0">✅ Ativo. O app guarda as notificações de Bradesco, Nubank, Itaú, Santander, Inter, C6, Caixa, Banco do Brasil e outros, e lança quando você abre o app.${notifEst.fila ? ' Aguardando leitura: ' + notifEst.fila + '.' : ''}</p><button class="btn ghost wide" data-act="notif-ler">📥 Ler agora</button>`;
-  return `<div class="card"><div><h2>🔔 Lançar pelas notificações do banco</h2><p class="sub">Pix, compras e depósitos viram lançamentos sozinhos. Se a conta já estava cadastrada com o mesmo valor, ela só é marcada como paga, sem duplicar. Só o texto das notificações de bancos é lido, e fica neste celular.</p></div>${est}${teste}</div>`;
+  return `<div class="card"><div><h2>🔔 Lançar pelas notificações do banco</h2><p class="sub">Pix, compras e depósitos viram lançamentos sozinhos. Se a conta já estava cadastrada com o mesmo valor, ela só é marcada como paga, sem duplicar. Só o texto das notificações de bancos é lido, e fica neste celular.</p></div>${est}${notifLogHtml()}${teste}</div>`;
 };
 
 (async () => {
@@ -1916,6 +1921,7 @@ const notifCard = () => {
   sub(C.lanc, (v) => { lanc = v; }); sub(C.rec, (v) => { rec = v; }); sub(C.obj, (v) => { obj = v; });
   render();
   setTimeout(() => processarNotifs(), 1800);
+  setInterval(() => { if (document.visibilityState === 'visible' && _nat()) processarNotifs().then((n) => { if (n) notifEst.t = 0; }); }, 8000);
   if (!nativo() && 'serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('./sw.js').catch(() => {});
 })();
 </script>
