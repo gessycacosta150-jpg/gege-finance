@@ -8,7 +8,7 @@
 <style>:root{padding-top:env(safe-area-inset-top,0px)}body{margin:0;font-size:14px}img{max-width:100%}[hidden]{display:none!important}</style>
 </head><body>
 <script>
-window.GEGE_V = 31; window.GEGE_NATIVO = 3; window.GEGE_NOME = '3.9';
+window.GEGE_V = 32; window.GEGE_NATIVO = 3; window.GEGE_NOME = '4.0';
 (function () {
   try {
     if (window.__gegeAtual) return;
@@ -719,7 +719,11 @@ function painelHtml(m) {
     <h2 class="p-h">📊 Resumo do mês</h2>
     <div class="p-renda"><div class="p-tit"><span>💰 Renda do mês</span><b>${brl(E)}</b></div>
       <div class="p-sub">${ent.length} ${ent.length === 1 ? 'entrada lançada' : 'entradas lançadas'}</div></div>
-    <div class="p-box disp ${R - P < -0.005 ? 'mau' : 'bom'}"><small>💰 Saldo disponível</small><b>${brl(R - P)}</b><em>Recebido ${brl(R)} − Despesas pagas ${brl(P)}</em></div>
+    <div class="p-saldos p-tiles">
+      <div class="p-box bom"><small>✅ Recebido</small><b>${brl(R)}</b></div>
+      <div class="p-box"><small>💸 Despesas pagas</small><b>${brl(P)}</b></div>
+    </div>
+    <div class="p-box disp ${R - P < -0.005 ? 'mau' : 'bom'}"><small>💰 Saldo disponível</small><b>${brl(R - P)}</b><em>Recebido − Despesas pagas</em></div>
     <div class="p-saldos p-tiles">
       <div class="p-box ${E - R > 0.005 ? '' : 'quieto'}"><small>⏳ A receber</small><b>${brl(Math.max(0, E - R))}</b></div>
       <div class="p-box ${S - P > 0.005 ? 'mau' : 'quieto'}"><small>🧾 A pagar</small><b>${brl(Math.max(0, S - P))}</b></div>
