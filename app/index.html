@@ -8,7 +8,7 @@
 <style>:root{padding-top:env(safe-area-inset-top,0px)}body{margin:0;font-size:14px}img{max-width:100%}[hidden]{display:none!important}</style>
 </head><body>
 <script>
-window.GEGE_V = 24; window.GEGE_NATIVO = 3; window.GEGE_NOME = '3.3';
+window.GEGE_V = 25; window.GEGE_NATIVO = 3; window.GEGE_NOME = '3.4';
 (function () {
   try {
     if (window.__gegeAtual) return;
@@ -665,8 +665,8 @@ function hojeHtml(m) {
   else if (livre < 0) { k = 'warn'; rot = '✋ Espere a renda cair'; big = brl(prev / resta) + '<small>por dia (previsto)</small>'; txt = 'Ainda não caiu ' + brl(E - R) + '. Só depois dela sobram ' + brl(prev) + ' no mês, já pagas todas as contas.'; }
   else { k = livre / resta < 20 ? 'warn' : 'ok'; rot = '💸 Posso gastar por dia'; big = brl(livre / resta) + '<small>por dia</small>'; txt = brl(livre) + ' livres até o fim do mês (' + resta + (resta === 1 ? ' dia' : ' dias') + '), já descontadas todas as contas, pagas ou não.'; }
   const dispo = R - P, apos = R - S, sdHtml = `<div class="h-saldo"><div><small>💰 Disponível agora</small><b class="${dispo < 0 ? 'neg' : ''}">${brl(dispo)}</b><small>recebido ${brl(R)} − pago ${brl(P)}</small></div><div><small>🧾 Depois das contas que faltam</small><b class="${apos < 0 ? 'neg' : ''}">${brl(apos)}</b><small>faltam ${brl(S - P)} a pagar</small></div></div>`;
-  return `<section class="hoje ${k}" aria-label="Situação de hoje">${E || S ? sdHtml : ''}<div class="h-top"><div><div class="h-l">${rot}</div><div class="h-v">${big}</div></div>${S ? rosca(P / S) : ''}</div><p class="h-t">${esc(txt)}</p>
-    <div class="h-f"><span>Falta pagar ${brl(S - P)}</span>${atual ? `<span>Vence em 7 dias: ${brl(sum(prox))}${prox.length ? ' (' + prox.length + (prox.length === 1 ? ' conta)' : ' contas)') : ''}</span>` : ''}</div>${rapido}</section>`;
+  return `<section class="hoje ${k}" aria-label="Situação de hoje"><div class="h-top"><div><div class="h-l">${rot}</div><div class="h-v">${big}</div></div>${S ? rosca(P / S) : ''}</div><p class="h-t">${esc(txt)}</p>
+    <div class="h-f">${atual ? `<span>Vence em 7 dias: ${brl(sum(prox))}${prox.length ? ' (' + prox.length + (prox.length === 1 ? ' conta)' : ' contas)') : ''}</span>` : ''}</div>${rapido}</section>`;
 }
 function lancHojeHtml(m) {
   const hj = hoje(), l = doMes(m).filter((x) => x.tipo !== 'entrada' && !x.imp && !x.grupo && x.venc === hj && x.pago).sort(ordem);
@@ -709,17 +709,8 @@ function painelHtml(m) {
     <h2 class="p-h">📊 Resumo do mês</h2>
     <div class="p-renda"><div class="p-tit"><span>💰 Renda total</span><b>${brl(E)}</b></div>
       <div class="p-sub">Já caiu ${brl(R)}${E - R > 0.005 ? ' · falta receber ' + brl(E - R) : ''} · ${ent.length} ${ent.length === 1 ? 'entrada' : 'entradas'}</div>
-      <button class="p-ver" data-act="tab" data-k="recebimentos">${ent.length ? 'Ver entradas ›' : 'Lançar entradas ›'}</button></div>
-    <div class="p-saldos">
-      <div class="p-box ${prev < 0 ? 'mau' : 'bom'}"><small>📅 Saldo previsto do mês</small><b>${brl(prev)}</b>
-        <span class="conta"><span>Renda total do mês</span><span>${brl(E)}</span><span>− Despesas do mês</span><span>${brl(S)}</span><span>= ${prev < 0 ? 'Falta' : 'Sobra'}</span><span>${brl(prev)}</span></span>
-        <em>Quanto sobra no fim do mês se tudo o que está lançado entrar e for pago.</em></div>
-      <div class="p-box real"><small>💵 Saldo até agora</small><b class="${cor(real)}">${brl(real)}</b>
-        <span class="conta"><span>Já recebido</span><span>${brl(R)}</span><span>− Já pago</span><span>${brl(P)}</span><span>= Na mão</span><span>${brl(real)}</span></span>
-        <em>Só conta o que você já marcou como recebido ✅ e pago ✅. Muda quando você marca.</em></div>
-    </div>
-    <button class="p-ver" data-act="dobra" data-k="conta" aria-expanded="${!!st.dobra.conta}">${st.dobra.conta ? 'Esconder a conta ˄' : 'Ver a conta ›'}</button>
-    <div class="p-bar"><div class="head"><span>Despesas usam <b>${Math.round(pc)}%</b> da renda</span><span>${Math.round(pp)}% pago</span></div>
+      ${E - R > 0.005 ? `<div class="p-sub">Se tudo o que falta receber cair e todas as contas forem pagas, ${prev < 0 ? 'faltam ' + brl(-prev) : 'sobram ' + brl(prev)} no fim do mês.</div>` : ''}<button class="p-ver" data-act="tab" data-k="recebimentos">${ent.length ? 'Ver entradas ›' : 'Lançar entradas ›'}</button></div>
+<div class="p-bar"><div class="head"><span>Despesas usam <b>${Math.round(pc)}%</b> da renda</span><span>${Math.round(pp)}% pago</span></div>
       <div class="bar2"><i style="width:${pc.toFixed(1)}%;background:${pc >= 100 ? 'var(--bad)' : pc >= 90 ? 'var(--warn)' : 'var(--ok)'}"></i></div>
       <div class="head muted"><span>Falta pagar ${brl(S - P)}</span><span>${prev >= 0 ? 'Livre para guardar ' + brl(prev) : 'Faltam ' + brl(-prev)}</span></div></div>
   </section>`;
