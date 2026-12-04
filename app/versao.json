@@ -1,1 +1,1 @@
-{"v": 29, "nativo": 3, "nome": "3.7", "novidades": "Versão 3.7: Início reordenado: Resumo do mês, janela de lançar (despesa paga ou entrada recebida, em um só lugar), Posso gastar por dia e contas a pagar. Tirei os quadros de saldo repetidos. Em Lançamentos tudo aparece em uma lista só, agrupada por data. Entrada lançada pelo Início já entra como recebida. Sem a aba Resumo na Análise."}
+{"v": 30, "nativo": 3, "nome": "3.8", "novidades": "Versão 3.8: a janela de lançar (despesa paga ou entrada recebida) e o Posso gastar por dia ficaram no mesmo cartão do Início."}

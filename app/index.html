@@ -8,7 +8,7 @@
 <style>:root{padding-top:env(safe-area-inset-top,0px)}body{margin:0;font-size:14px}img{max-width:100%}[hidden]{display:none!important}</style>
 </head><body>
 <script>
-window.GEGE_V = 29; window.GEGE_NATIVO = 3; window.GEGE_NOME = '3.7';
+window.GEGE_V = 30; window.GEGE_NATIVO = 3; window.GEGE_NOME = '3.8';
 (function () {
   try {
     if (window.__gegeAtual) return;
@@ -271,7 +271,7 @@ button.rec-ir{font:inherit;font-weight:600;border:0;width:100%;text-align:left;c
 .hist .hl em{font-style:normal;font-weight:800;color:var(--ok);white-space:nowrap}.hist .hl em.neg{color:var(--bad)}
 
 /* 2.0 */
-.hoje{grid-template-columns:minmax(0,1fr)}.hoje>*{min-width:0}.lancar h2{margin:0 0 8px;font-size:1.05rem}.lancar .atalhos{margin:10px 0 0}.atalhos{margin:2px 0 12px}.painel .p-saldos.p-tiles{grid-template-columns:1fr 1fr !important;align-items:stretch}.painel .p-tiles .p-box{grid-template-columns:1fr}.painel .p-tiles .p-box b{font-size:1.15rem}.painel .p-box.quieto{opacity:.78}.painel .p-box.mau small{color:#7a1f1f}.saldo-fixo{position:sticky;top:0;z-index:5;display:flex;justify-content:space-between;gap:8px;margin:0 0 10px;padding:8px 12px;border-radius:14px;background:var(--ink);color:var(--bg);font-size:12px;box-shadow:0 2px 10px rgba(0,0,0,.18)}.saldo-fixo span{min-width:0}.saldo-fixo b{display:block;font-size:15px;white-space:nowrap}.saldo-fixo b.neg{color:#ff8fb1}.h-saldo{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin:0 0 12px}.h-saldo>div{background:rgba(127,127,127,.14);border-radius:14px;padding:9px 11px}.h-saldo small{display:block;font-size:11px;opacity:.85;line-height:1.25}.h-saldo b{display:block;font-size:19px;font-weight:800;margin:2px 0;white-space:nowrap}.h-saldo b.neg{color:#d6336c}
+.hoje{grid-template-columns:minmax(0,1fr)}.hoje>*{min-width:0}.lancar-in{padding-bottom:14px;margin-bottom:14px;border-bottom:1px dashed rgba(127,127,127,.45)}.lancar-in h2{margin:0 0 8px;font-size:1.05rem}.lancar-in .atalhos{margin:10px 0 0}.atalhos{margin:2px 0 12px}.painel .p-saldos.p-tiles{grid-template-columns:1fr 1fr !important;align-items:stretch}.painel .p-tiles .p-box{grid-template-columns:1fr}.painel .p-tiles .p-box b{font-size:1.15rem}.painel .p-box.quieto{opacity:.78}.painel .p-box.mau small{color:#7a1f1f}.saldo-fixo{position:sticky;top:0;z-index:5;display:flex;justify-content:space-between;gap:8px;margin:0 0 10px;padding:8px 12px;border-radius:14px;background:var(--ink);color:var(--bg);font-size:12px;box-shadow:0 2px 10px rgba(0,0,0,.18)}.saldo-fixo span{min-width:0}.saldo-fixo b{display:block;font-size:15px;white-space:nowrap}.saldo-fixo b.neg{color:#ff8fb1}.h-saldo{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin:0 0 12px}.h-saldo>div{background:rgba(127,127,127,.14);border-radius:14px;padding:9px 11px}.h-saldo small{display:block;font-size:11px;opacity:.85;line-height:1.25}.h-saldo b{display:block;font-size:19px;font-weight:800;margin:2px 0;white-space:nowrap}.h-saldo b.neg{color:#d6336c}
 .hoje .h-v{font-size:2.3rem}.hoje .h-v small{display:block;margin:4px 0 0}
 .subnav{margin-top:-4px}.subnav button{align-items:center;text-align:center;padding:11px 6px}.subnav button b{font-size:.95rem}
 .painel:not(.conta-on) .p-box .conta{display:none}
@@ -600,10 +600,10 @@ function saldoFixoHtml(m) {
 }
 function lancarHtml() {
   if (!canWrite) return '';
-  return `<div class="card lancar"><h2>⚡ Lançar agora</h2><form class="rapido" id="rapido" autocomplete="off"><input id="rap-in" inputmode="text" placeholder="ex.: mercado 85,90" enterkeyhint="send" aria-label="Nome e valor"></form><div class="g2 atalhos"><button class="btn" data-act="rap-sai">💸 Despesa paga</button><button class="btn ghost" data-act="rap-ent">💰 Entrada recebida</button></div><p class="muted" style="margin:8px 2px 0">Escreva o nome e o valor e toque no tipo: já entra como pago ou recebido. Sem escrever nada, abre o formulário completo.</p></div>`;
+  return `<div class="lancar-in"><h2>⚡ Lançar agora</h2><form class="rapido" id="rapido" autocomplete="off"><input id="rap-in" inputmode="text" placeholder="ex.: mercado 85,90" enterkeyhint="send" aria-label="Nome e valor"></form><div class="g2 atalhos"><button class="btn" data-act="rap-sai">💸 Despesa paga</button><button class="btn ghost" data-act="rap-ent">💰 Entrada recebida</button></div><p class="muted" style="margin:8px 2px 0">Escreva o nome e o valor e toque no tipo: já entra como pago ou recebido. Sem escrever nada, abre o formulário completo.</p></div>`;
 }
 function telaInicio() {
-  return `<div class="head">${titulo('Oi, ' + esc(cfg.nome || 'Gessyca') + ' 👋', 'Bora ver como anda o dinheiro?')}<button class="gear" data-act="tab" data-k="config" aria-label="Configurações">⚙️</button></div>` + stepHtml() + painelHtml(st.mes) + lancarHtml() + hojeHtml(st.mes) + agoraHtml(st.mes) + recHtml(st.mes, 1);
+  return `<div class="head">${titulo('Oi, ' + esc(cfg.nome || 'Gessyca') + ' 👋', 'Bora ver como anda o dinheiro?')}<button class="gear" data-act="tab" data-k="config" aria-label="Configurações">⚙️</button></div>` + stepHtml() + painelHtml(st.mes) + hojeHtml(st.mes, lancarHtml()) + agoraHtml(st.mes) + recHtml(st.mes, 1);
 }
 function telaResumo() {
   const all = doMes(st.mes), sai = all.filter((x) => x.tipo !== 'entrada'), prevE = sum(all.filter((x) => x.tipo === 'entrada'));
@@ -655,7 +655,7 @@ function rosca(f) {
   const pc = Math.max(0, Math.min(1, f)), c = 2 * Math.PI * 30;
   return `<div class="h-dw"><svg class="h-d" viewBox="0 0 80 80" role="img" aria-label="${Math.round(pc * 100)}% das contas pagas"><circle cx="40" cy="40" r="30" fill="none" stroke="currentColor" stroke-opacity=".2" stroke-width="10"/><circle cx="40" cy="40" r="30" fill="none" stroke="currentColor" stroke-width="10" stroke-linecap="round" stroke-dasharray="${(pc * c).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 40 40)"/><text x="40" y="45" text-anchor="middle" font-size="17" font-weight="800" fill="currentColor">${Math.round(pc * 100)}%</text></svg><small>contas pagas</small></div>`;
 }
-function hojeHtml(m) {
+function hojeHtml(m, topo) {
   const all = doMes(m), ent = all.filter((x) => x.tipo === 'entrada'), sai = all.filter((x) => x.tipo !== 'entrada');
   const E = sum(ent), R = sum(ent.filter((x) => x.pago)), S = sum(sai), P = sum(sai.filter((x) => x.pago));
   const atual = m === hoje().slice(0, 7), resta = Math.max(1, daysIn(m) - new Date().getDate() + 1), livre = R - S, prev = E - S, fim = maisDias(7);
@@ -668,7 +668,7 @@ function hojeHtml(m) {
   else if (livre < 0) { k = 'warn'; rot = '✋ Espere a renda cair'; big = brl(prev / resta) + '<small>por dia (previsto)</small>'; txt = 'Ainda não caiu ' + brl(E - R) + '. Só depois dela sobram ' + brl(prev) + ' no mês, já pagas todas as contas.'; }
   else { k = livre / resta < 20 ? 'warn' : 'ok'; rot = '💸 Posso gastar por dia'; big = brl(livre / resta) + '<small>por dia</small>'; txt = brl(livre) + ' livres até o fim do mês (' + resta + (resta === 1 ? ' dia' : ' dias') + '), já descontadas todas as contas, pagas ou não.'; }
   const dispo = R - P, apos = R - S, sdHtml = `<div class="h-saldo"><div><small>💰 Disponível agora</small><b class="${dispo < 0 ? 'neg' : ''}">${brl(dispo)}</b><small>recebido menos pago</small></div><div><small>🧾 Depois das contas que faltam</small><b class="${apos < 0 ? 'neg' : ''}">${brl(apos)}</b><small>se pagar tudo o que falta</small></div></div>`;
-  return `<section class="hoje ${k}" aria-label="Situação de hoje"><div class="h-top"><div><div class="h-l">${rot}</div><div class="h-v">${big}</div></div>${S ? rosca(P / S) : ''}</div><p class="h-t">${esc(txt)}</p>
+  return `<section class="hoje ${k}" aria-label="Situação de hoje">${topo || ''}<div class="h-top"><div><div class="h-l">${rot}</div><div class="h-v">${big}</div></div>${S ? rosca(P / S) : ''}</div><p class="h-t">${esc(txt)}</p>
     <div class="h-f">${atual ? `<span>Vence em 7 dias: ${brl(sum(prox))}${prox.length ? ' (' + prox.length + (prox.length === 1 ? ' conta)' : ' contas)') : ''}</span>` : ''}</div></section>`;
 }
 function ultimosHtml(m) {
