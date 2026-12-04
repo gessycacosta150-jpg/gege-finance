@@ -8,7 +8,7 @@
 <style>:root{padding-top:env(safe-area-inset-top,0px)}body{margin:0;font-size:14px}img{max-width:100%}[hidden]{display:none!important}</style>
 </head><body>
 <script>
-window.GEGE_V = 37; window.GEGE_NATIVO = 3; window.GEGE_NOME = '4.5';
+window.GEGE_V = 38; window.GEGE_NATIVO = 3; window.GEGE_NOME = '4.6';
 (function () {
   try {
     if (window.__gegeAtual) return;
@@ -1860,7 +1860,7 @@ async function processarNotifs(manual) {
   notifBusy = true;
   try {
     const P = notifPlugin(); let itens = manual;
-    if (!itens) { if (!P) return 0; try { const r = await P.pendentes(); itens = (r && r.itens) || []; } catch (e) { return 0; } }
+    if (!itens) { if (!P) return 0; try { const r = await comTempo(P.pendentes(), 5000); itens = (r && r.itens) || []; } catch (e) { notifEst.eP = errTxt(e); return 0; } }
     if (!itens.length) return 0;
     let vistos = []; try { vistos = JSON.parse(localStorage.getItem('gege-notif-vistos') || '[]'); } catch (e) {}
     const set = new Set(vistos), ids = [], criados = []; let quitados = 0, lidos = 0;
@@ -1895,14 +1895,19 @@ async function processarNotifs(manual) {
     return criados.length + quitados;
   } catch (e) { return 0; } finally { notifBusy = false; }
 }
-let notifEst = { ok: false, ausente: false, ativo: false, fila: 0, t: 0 };
+let notifEst = { ok: false, ausente: false, ativo: false, fila: 0, eE: '', eP: '', motivo: '', t: 0 };
+const comTempo = (pr, ms) => Promise.race([pr, new Promise((_, rej) => setTimeout(() => rej(new Error('sem resposta do Android em ' + ms / 1000 + 's')), ms))]);
+const errTxt = (x) => String((x && x.message) || x || 'erro').slice(0, 120);
 async function verNotif() {
   if (Date.now() - notifEst.t < 3000) return; notifEst.t = Date.now();
-  const P = notifPlugin(); if (!P) return;
-  try {
-    const e = await P.estado(), f = await P.pendentes(), novo = { ok: true, ausente: false, ativo: !!(e && e.ativo), ultT: (e && e.ultimoT) || 0, ultPkg: (e && e.ultimoPkg) || '', fila: ((f && f.itens) || []).length, t: Date.now() };
-    const mudou = !notifEst.ok || novo.ativo !== notifEst.ativo || novo.fila !== notifEst.fila || novo.ultT !== notifEst.ultT; notifEst = novo; if (mudou && st.tab === 'config') render();
-  } catch (x) { const mudou = !notifEst.ausente; notifEst = { ok: false, ausente: true, ativo: false, fila: 0, t: Date.now() }; if (mudou && st.tab === 'config') render(); }
+  const P = notifPlugin();
+  if (!P) { const mudou = !notifEst.ausente; notifEst = { ...notifEst, ok: false, ausente: true, motivo: 'plugin da leitura não encontrado neste app', t: Date.now() }; if (mudou && st.tab === 'config') render(); return; }
+  let e = null, f = null, eE = '', eP = '';
+  try { e = await comTempo(P.estado(), 4000); } catch (x) { eE = errTxt(x); }
+  try { f = await comTempo(P.pendentes(), 5000); } catch (x) { eP = errTxt(x); }
+  const nv = { ok: !eE, ausente: false, motivo: '', ativo: !!(e && e.ativo), ultT: (e && e.ultimoT) || 0, ultPkg: (e && e.ultimoPkg) || '', fila: ((f && f.itens) || []).length, eE, eP, t: Date.now() };
+  const mudou = !notifEst.ok || nv.ativo !== notifEst.ativo || nv.fila !== notifEst.fila || nv.ultT !== notifEst.ultT || nv.eE !== notifEst.eE || nv.eP !== notifEst.eP || notifEst.ausente;
+  notifEst = nv; if (mudou && st.tab === 'config') render();
 }
 const notifLogHtml = () => { let l = []; try { l = JSON.parse(localStorage.getItem('gege-notif-log') || '[]'); } catch (e) {} if (!l.length) return '<p class="muted" style="margin:0">Nenhuma notificação de banco foi lida ainda.</p>'; return '<div><b>Últimas notificações lidas</b></div>' + l.slice().reverse().slice(0, 6).map((e) => `<div class="muted" style="font-size:12px;margin-top:6px"><b>${esc(e.app || '')}</b> · ${esc(new Date(e.t).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }))}<br>${esc(e.txt)}<br>${esc(e.res)}</div>`).join(''); };
 function telaBanco() {
@@ -1929,10 +1934,11 @@ const notifCard = () => {
   const teste = canWrite ? `<label class="f">Testar com o texto de uma notificação<textarea id="notif-teste" rows="3" placeholder="Cole aqui, por exemplo: Você enviou um Pix de R$ 50,00 pra MERCADO"></textarea></label><button class="btn ghost wide" data-act="notif-testar">🧪 Testar e lançar</button>` : '';
   let est;
   if (!_nat()) est = '<p class="muted" style="margin:0">A leitura automática funciona no app instalado no celular (APK). Aqui você pode só testar como o texto é entendido.</p>';
-  else if (notifEst.ausente) est = '<p class="muted" style="margin:0">⚠️ Este celular ainda está com o app antigo. Instale o APK novo (versão 4.1): GitHub › contas-app › Releases.</p>';
+  else if (notifEst.ausente) est = '<p class="muted" style="margin:0">⚠️ ' + esc(notifEst.motivo || 'Este celular está com o app antigo') + '. Instale o APK mais novo: GitHub › contas-app › Releases.</p>';
+  else if (notifEst.eE) est = '<p class="muted" style="margin:0">⚠️ A leitura do Android falhou: ' + esc(notifEst.eE) + '. Toque em Reconectar leitura ou desligue e ligue o acesso às notificações.</p><button class="btn ghost wide" data-act="notif-reconectar">🔄 Reconectar leitura</button><button class="btn wide" data-act="notif-ativar">🔔 Abrir configurações do Android</button>';
   else if (!notifEst.ok) est = '<p class="muted" style="margin:0">Verificando…</p>';
   else if (!notifEst.ativo) est = '<p class="muted" style="margin:0">Falta uma permissão. Toque no botão, escolha <b>Gege Finance</b> na lista e ligue <b>Permitir acesso às notificações</b>. Depois volte para cá.</p><button class="btn wide" data-act="notif-ativar">🔔 Ativar nas configurações do Android</button>';
-  else est = `<p class="muted" style="margin:0">✅ Ativo. O app guarda as notificações de Bradesco, Nubank, Itaú, Santander, Inter, C6, Caixa, Banco do Brasil e outros, e lança quando você abre o app.${notifEst.fila ? ' Aguardando leitura: ' + notifEst.fila + '.' : ''}</p><p class="muted" style="margin:0">${notifEst.ultT ? '📡 O celular entregou ao app a última notificação às ' + esc(new Date(notifEst.ultT).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })) + ' (' + esc(notifEst.ultPkg) + ').' : '📡 O celular ainda não entregou nenhuma notificação ao app. Toque em Reconectar leitura.'}</p><button class="btn ghost wide" data-act="notif-ler">📥 Ler agora</button><button class="btn ghost wide" data-act="notif-reconectar">🔄 Reconectar leitura</button>`;
+  else est = `${notifEst.eP ? '<p class="muted" style="margin:0">⚠️ Fila de notificações: ' + esc(notifEst.eP) + '</p>' : ''}<p class="muted" style="margin:0">✅ Ativo. O app guarda as notificações de Bradesco, Nubank, Itaú, Santander, Inter, C6, Caixa, Banco do Brasil e outros, e lança quando você abre o app.${notifEst.fila ? ' Aguardando leitura: ' + notifEst.fila + '.' : ''}</p><p class="muted" style="margin:0">${notifEst.ultT ? '📡 O celular entregou ao app a última notificação às ' + esc(new Date(notifEst.ultT).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })) + ' (' + esc(notifEst.ultPkg) + ').' : '📡 O celular ainda não entregou nenhuma notificação ao app. Toque em Reconectar leitura.'}</p><button class="btn ghost wide" data-act="notif-ler">📥 Ler agora</button><button class="btn ghost wide" data-act="notif-reconectar">🔄 Reconectar leitura</button>`;
   return `<div class="card"><div><h2>🔔 Lançar pelas notificações do banco</h2><p class="sub">Pix, compras e depósitos viram lançamentos sozinhos. Se a conta já estava cadastrada com o mesmo valor, ela só é marcada como paga, sem duplicar. Só o texto das notificações de bancos é lido, e fica neste celular.</p></div>${est}${notifLogHtml()}${teste}</div>`;
 };
 
