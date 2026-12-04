@@ -1,1 +1,1 @@
-{"v": 25, "nativo": 3, "nome": "3.4", "novidades": "Versão 3.4: tirei os números repetidos. O saldo (Disponível e Depois das contas) aparece só na barra fixa do topo, e o Resumo do mês ficou com a renda e a barra de despesas."}
+{"v": 26, "nativo": 3, "nome": "3.5", "novidades": "Versão 3.5: o Início mostra os últimos lançamentos (pagos ou não), logo abaixo dos botões de lançar. O Resumo voltou mais visual (Recebido, A receber, Pago, A pagar) sem repetir o saldo da barra fixa. Em Lançamentos tirei o bloco repetido de Lançado hoje."}
