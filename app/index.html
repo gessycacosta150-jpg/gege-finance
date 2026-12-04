@@ -8,7 +8,7 @@
 <style>:root{padding-top:env(safe-area-inset-top,0px)}body{margin:0;font-size:14px}img{max-width:100%}[hidden]{display:none!important}</style>
 </head><body>
 <script>
-window.GEGE_V = 21; window.GEGE_NATIVO = 3; window.GEGE_NOME = '3.0';
+window.GEGE_V = 22; window.GEGE_NATIVO = 3; window.GEGE_NOME = '3.1';
 (function () {
   try {
     if (window.__gegeAtual) return;
@@ -271,7 +271,7 @@ button.rec-ir{font:inherit;font-weight:600;border:0;width:100%;text-align:left;c
 .hist .hl em{font-style:normal;font-weight:800;color:var(--ok);white-space:nowrap}.hist .hl em.neg{color:var(--bad)}
 
 /* 2.0 */
-.hoje{grid-template-columns:minmax(0,1fr)}.hoje>*{min-width:0}
+.hoje{grid-template-columns:minmax(0,1fr)}.hoje>*{min-width:0}.h-saldo{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin:0 0 12px}.h-saldo>div{background:rgba(127,127,127,.14);border-radius:14px;padding:9px 11px}.h-saldo small{display:block;font-size:11px;opacity:.85;line-height:1.25}.h-saldo b{display:block;font-size:19px;font-weight:800;margin:2px 0;white-space:nowrap}.h-saldo b.neg{color:#d6336c}
 .hoje .h-v{font-size:2.3rem}.hoje .h-v small{display:block;margin:4px 0 0}
 .subnav{margin-top:-4px}.subnav button{align-items:center;text-align:center;padding:11px 6px}.subnav button b{font-size:.95rem}
 .painel:not(.conta-on) .p-box .conta{display:none}
@@ -655,7 +655,8 @@ function hojeHtml(m) {
   else if (prev < 0) { k = 'bad'; rot = '🚨 Sem gasto extra'; big = brl(0) + '<small>por dia</small>'; txt = 'As contas do mês passam da renda em ' + brl(-prev) + '. Feche o mês no azul antes de gastar à toa.'; }
   else if (livre < 0) { k = 'warn'; rot = '✋ Espere a renda cair'; big = brl(prev / resta) + '<small>por dia (previsto)</small>'; txt = 'Ainda não caiu ' + brl(E - R) + '. Só depois dela sobram ' + brl(prev) + ' no mês, já pagas todas as contas.'; }
   else { k = livre / resta < 20 ? 'warn' : 'ok'; rot = '💸 Posso gastar por dia'; big = brl(livre / resta) + '<small>por dia</small>'; txt = brl(livre) + ' livres até o fim do mês (' + resta + (resta === 1 ? ' dia' : ' dias') + '), já descontadas todas as contas, pagas ou não.'; }
-  return `<section class="hoje ${k}" aria-label="Situação de hoje"><div class="h-top"><div><div class="h-l">${rot}</div><div class="h-v">${big}</div></div>${S ? rosca(P / S) : ''}</div><p class="h-t">${esc(txt)}</p>
+  const dispo = R - P, apos = R - S, sdHtml = `<div class="h-saldo"><div><small>💰 Disponível agora</small><b class="${dispo < 0 ? 'neg' : ''}">${brl(dispo)}</b><small>recebido ${brl(R)} − pago ${brl(P)}</small></div><div><small>🧾 Depois das contas que faltam</small><b class="${apos < 0 ? 'neg' : ''}">${brl(apos)}</b><small>faltam ${brl(S - P)} a pagar</small></div></div>`;
+  return `<section class="hoje ${k}" aria-label="Situação de hoje">${E || S ? sdHtml : ''}<div class="h-top"><div><div class="h-l">${rot}</div><div class="h-v">${big}</div></div>${S ? rosca(P / S) : ''}</div><p class="h-t">${esc(txt)}</p>
     <div class="h-f"><span>Falta pagar ${brl(S - P)}</span>${atual ? `<span>Vence em 7 dias: ${brl(sum(prox))}${prox.length ? ' (' + prox.length + (prox.length === 1 ? ' conta)' : ' contas)') : ''}</span>` : ''}</div>${rapido}</section>`;
 }
 function lancHojeHtml(m) {
