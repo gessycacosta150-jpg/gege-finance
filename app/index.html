@@ -8,7 +8,7 @@
 <style>:root{padding-top:env(safe-area-inset-top,0px)}body{margin:0;font-size:14px}img{max-width:100%}[hidden]{display:none!important}</style>
 </head><body>
 <script>
-window.GEGE_V = 34; window.GEGE_NATIVO = 3; window.GEGE_NOME = '4.2';
+window.GEGE_V = 35; window.GEGE_NATIVO = 3; window.GEGE_NOME = '4.3';
 (function () {
   try {
     if (window.__gegeAtual) return;
@@ -66,6 +66,7 @@ h2{font-family:var(--font-d);font-weight:700;font-size:1.15rem;margin:0;line-hei
 .stat span{font-size:.8rem;font-variant-numeric:tabular-nums;white-space:nowrap}
 .stat em{font-style:normal;font-size:.8rem;color:var(--muted)}
 .rows{display:flex;flex-direction:column}
+.row.foco{background:color-mix(in srgb,var(--accent) 22%,transparent);border-radius:12px;box-shadow:0 0 0 4px color-mix(in srgb,var(--accent) 22%,transparent);transition:background .4s}
 .row{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:4px 12px;align-items:center;padding:13px 0;border-top:1px solid var(--line)}
 .row:first-child{border-top:0}
 .row input[type=checkbox]{width:22px;height:22px;accent-color:var(--ok);cursor:pointer;margin:0}
@@ -702,7 +703,7 @@ async function lancarRapido(txt) {
   const hj = hoje(), cat = sugerir(desc, ent ? 'entrada' : 'saida');
   try { const r = await C.lanc.add({ mes: hj.slice(0, 7), tipo: ent ? 'entrada' : 'saida', desc, valor, cat, venc: hj, obs: '', pago: true, classe: 'avulsa', ...(ent ? {} : { forma: FORMAS[0] }), criado: Date.now() });
     desfazerUlt = [{ id: r.id, dados: null }]; st.mes = hj.slice(0, 7); st.dobra.pagas = true;
-    mostrarUndo('✅ ' + desc + ' ' + brl(valor) + ' · ' + cat + (ent ? ' (já recebido)' : ' (já como pago)') + '. Veja em Lançamentos'); render(); }
+    mostrarUndo('✅ ' + desc + ' ' + brl(valor) + ' · ' + cat + (ent ? ' (já recebido)' : ' (já como pago)') + '.', { id: r.id, tipo: ent ? 'entrada' : 'saida', mes: hj.slice(0, 7) }); render(); }
   catch (e) { toast('⚠️ Não consegui lançar agora.'); }
 }
 document.addEventListener('submit', (ev) => { if (ev.target.id === 'rapido') { ev.preventDefault(); const i = document.getElementById('rap-in'); lancarRapido(i ? i.value : ''); } });
@@ -863,6 +864,7 @@ function render() {
   const volta = t !== 'inicio' ? `<button class="voltar" data-act="voltar" aria-label="Voltar para a tela anterior">‹ Voltar</button>` : '';
   $view.innerHTML = volta + subnavHtml(t) + (t === 'plano' ? telaPlano() : t === 'despesas' ? telaLista('saida') : t === 'recebimentos' ? telaLista('entrada') : t === 'objetivos' ? telaObjetivos() : t === 'estatisticas' ? telaEstat() : t === 'calendario' ? telaCal() : t === 'config' ? telaConfig() : telaInicio());
   if (t === 'config') verNotif();
+  if (st.foco && (t === 'despesas' || t === 'recebimentos')) { const k = st.foco; st.foco = null; st.rolarHoje = false; setTimeout(() => { const w = [...document.querySelectorAll('#view .what')].find((e) => e.dataset.k === k); const r = w && w.closest('.row'); if (r) { r.scrollIntoView({ block: 'center' }); r.classList.add('foco'); setTimeout(() => r.classList.remove('foco'), 4000); } else toast('Não achei na lista deste mês. Veja a data do lançamento.'); }, 80); }
   if (st.rolarHoje && (t === 'despesas' || t === 'recebimentos')) { st.rolarHoje = false; const eh = document.getElementById('dia-hoje'); if (eh) setTimeout(() => eh.scrollIntoView({ block: 'center' }), 30); }
   $fab.hidden = !canWrite || t === 'config' || t === 'plano' || t === 'inicio';
   $fab.setAttribute('aria-label', t === 'objetivos' ? 'Criar objetivo' : t === 'recebimentos' ? 'Adicionar recebimento' : 'Adicionar despesa');
@@ -1595,11 +1597,11 @@ function selbarHtml(tipo) {
   return `<div class="selbar" role="region" aria-label="Seleção"><b>${n} selecionad${n === 1 ? 'a' : 'as'}</b><button data-act="sel-todas">${n && n === tot ? 'Desmarcar todas' : 'Selecionar todas (' + tot + ')'}</button><button data-act="sel-pagar" ${n ? '' : 'disabled'}>✔ Marcar ${tipo === 'entrada' ? 'recebidas' : 'pagas'}</button><button class="del" data-act="sel-excluir" ${n ? '' : 'disabled'}>🗑 Excluir</button><button data-act="sel-sair">Cancelar</button></div>`;
 }
 let desfazerUlt = null, undoT = null;
-function mostrarUndo(texto) {
+function mostrarUndo(texto, ver) {
   let el = document.getElementById('undo');
   if (!el) { el = document.createElement('div'); el.id = 'undo'; el.className = 'undo'; el.setAttribute('role', 'status'); document.body.appendChild(el); }
-  el.innerHTML = `<span>${esc(texto)}</span><button data-act="desfazer">↩ Desfazer</button>`; el.hidden = false;
-  clearTimeout(undoT); undoT = setTimeout(() => { el.hidden = true; }, 10000);
+  el.innerHTML = `<span>${esc(texto)}</span>${ver && ver.id ? `<button data-act="ver-lanc" data-id="${esc(ver.id)}" data-tipo="${esc(ver.tipo)}" data-mes="${esc(ver.mes)}">👁 Ver</button>` : ''}<button data-act="desfazer">↩ Desfazer</button>`; el.hidden = false;
+  clearTimeout(undoT); undoT = setTimeout(() => { el.hidden = true; }, ver ? 15000 : 10000);
 }
 async function apagarVarios(keys, rotulo) {
   const antes = [];
@@ -1716,6 +1718,7 @@ document.addEventListener('click', async (ev) => {
   else if (a === 'sel-excluir') { const ks = [...st.sel]; st.selMode = false; apagarVarios(ks).catch(() => toast('⚠️ Não consegui excluir agora.')); }
   else if (a === 'sel-pagar') pagarVarios([...st.sel]).catch(() => toast('⚠️ Não consegui marcar agora.'));
   else if (a === 'desfazer') desfazer();
+  else if (a === 'ver-lanc') { const u = document.getElementById('undo'); if (u) u.hidden = true; st.mes = el.dataset.mes || st.mes; st.foco = 'i:' + el.dataset.id; ir(el.dataset.tipo === 'entrada' ? 'recebimentos' : 'despesas'); }
   else if (a === 'upd-buscar') buscarAtualizacao(true);
   else if (a === 'upd-aplicar') location.reload();
   else if (a === 'upd-fechar') { const u = document.getElementById('upd'); if (u) u.hidden = true; }
@@ -1871,7 +1874,7 @@ async function processarNotifs(manual) {
       }
       const b = { mes, tipo: x.tipo, desc: x.desc, valor: x.valor, cat: sugerir(x.desc, x.tipo), venc: dia, obs: '', pago: !x.cartao, classe: 'avulsa', criado: Date.now(), notif: true, nid: n.id };
       if (x.tipo !== 'entrada') b.forma = x.forma;
-      const r = await C.lanc.add(b); criados.push(r.id); notifLog(n, '✅ Lançou ' + (x.tipo === 'entrada' ? 'entrada' : 'despesa') + ': ' + x.desc + ' · R$ ' + String(x.valor.toFixed(2)).replace('.', ','));
+      const r = await C.lanc.add(b); criados.push(r.id); if (!criados.ver) criados.ver = { id: r.id, tipo: x.tipo, mes }; notifLog(n, '✅ Lançou ' + (x.tipo === 'entrada' ? 'entrada' : 'despesa') + ': ' + x.desc + ' · R$ ' + String(x.valor.toFixed(2)).replace('.', ','));
       if (st.mes !== mes && !manual) { /* mantém o mês aberto */ }
     }
     try { localStorage.setItem('gege-notif-vistos', JSON.stringify([...set].slice(-500))); } catch (e) {}
@@ -1879,7 +1882,7 @@ async function processarNotifs(manual) {
     if (criados.length || quitados) {
       desfazerUlt = criados.map((id) => ({ id, dados: null }));
       const txt = '🔔 ' + (criados.length ? criados.length + (criados.length === 1 ? ' lançamento' : ' lançamentos') : '') + (criados.length && quitados ? ' e ' : '') + (quitados ? quitados + (quitados === 1 ? ' conta marcada' : ' contas marcadas') + ' como paga' + (quitados === 1 ? '' : 's') : '') + ' pelas notificações';
-      if (criados.length) mostrarUndo(txt); else toast(txt);
+      if (criados.length) mostrarUndo(txt, criados.ver); else toast(txt);
     } else if (manual) toast('🤔 Não entendi essa mensagem. Ela precisa ter o valor em R$ e dizer se foi enviado ou recebido.');
     if (st.tab === 'config') render();
     return criados.length + quitados;
