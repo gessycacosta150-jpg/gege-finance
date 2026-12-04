@@ -8,7 +8,7 @@
 <style>:root{padding-top:env(safe-area-inset-top,0px)}body{margin:0;font-size:14px}img{max-width:100%}[hidden]{display:none!important}</style>
 </head><body>
 <script>
-window.GEGE_V = 22; window.GEGE_NATIVO = 3; window.GEGE_NOME = '3.1';
+window.GEGE_V = 23; window.GEGE_NATIVO = 3; window.GEGE_NOME = '3.2';
 (function () {
   try {
     if (window.__gegeAtual) return;
@@ -271,7 +271,7 @@ button.rec-ir{font:inherit;font-weight:600;border:0;width:100%;text-align:left;c
 .hist .hl em{font-style:normal;font-weight:800;color:var(--ok);white-space:nowrap}.hist .hl em.neg{color:var(--bad)}
 
 /* 2.0 */
-.hoje{grid-template-columns:minmax(0,1fr)}.hoje>*{min-width:0}.h-saldo{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin:0 0 12px}.h-saldo>div{background:rgba(127,127,127,.14);border-radius:14px;padding:9px 11px}.h-saldo small{display:block;font-size:11px;opacity:.85;line-height:1.25}.h-saldo b{display:block;font-size:19px;font-weight:800;margin:2px 0;white-space:nowrap}.h-saldo b.neg{color:#d6336c}
+.hoje{grid-template-columns:minmax(0,1fr)}.hoje>*{min-width:0}.atalhos{margin:2px 0 12px}.h-saldo{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin:0 0 12px}.h-saldo>div{background:rgba(127,127,127,.14);border-radius:14px;padding:9px 11px}.h-saldo small{display:block;font-size:11px;opacity:.85;line-height:1.25}.h-saldo b{display:block;font-size:19px;font-weight:800;margin:2px 0;white-space:nowrap}.h-saldo b.neg{color:#d6336c}
 .hoje .h-v{font-size:2.3rem}.hoje .h-v small{display:block;margin:4px 0 0}
 .subnav{margin-top:-4px}.subnav button{align-items:center;text-align:center;padding:11px 6px}.subnav button b{font-size:.95rem}
 .painel:not(.conta-on) .p-box .conta{display:none}
@@ -322,8 +322,8 @@ const sum = (a) => a.reduce((s,x) => s + (+x.valor||0), 0);
 const parseV = (s) => { const t = String(s).trim().replace(/[R$\s]/g,''); if (!t) return null; const n = +(t.includes(',') ? t.replace(/\./g,'').replace(',','.') : t); return Number.isFinite(n) ? Math.round(n*100)/100 : NaN; };
 
 const NAV = [['inicio', 'Início', 'inicio'], ['lanc', 'Lançamentos', 'despesas'], ['objetivos', 'Objetivos', 'objetivos'], ['analise', 'Análise', 'estatisticas'], ['config', 'Ajustes', 'config']];
-const GRUPOS = { lanc: ['despesas', 'recebimentos', 'calendario'], analise: ['estatisticas', 'plano'] };
-const okTab = (t) => t === 'config' || t === 'plano' || TABS.some((x) => x[0] === t);
+const GRUPOS = { lanc: ['despesas', 'recebimentos', 'calendario'], analise: ['resumo', 'estatisticas', 'plano'] };
+const okTab = (t) => t === 'config' || t === 'plano' || t === 'resumo' || TABS.some((x) => x[0] === t);
 let cfg = {}, cfgOk = false;
 let db = null, C = {}, lanc = [], rec = [], obj = [], loaded = 0, canWrite = true;
 const st = { dobra: {}, pilha: [], abertos: new Set(), sel: new Set(), selMode: false, tab: 'inicio', mes: hoje().slice(0,7), filtro: 'todas', q: '', dia: hoje() };
@@ -584,7 +584,7 @@ function telaLista(tipo) {
   const g = { todas: all, pagas: [], pendentes: [], atrasadas: [] };
   for (const x of all) g[estado(x)[2]].push(x);
   const labs = tipo === 'entrada' ? [['todas','Total',''],['pagas','Recebidos','pos'],['pendentes','A receber','']] : [['todas','Total',''],['pagas','Pagas','pos'],['pendentes','Pendentes',''],['atrasadas','Atrasadas','neg']];
-  return titulo(tipo === 'entrada' ? 'Recebimentos' : 'Despesas', tipo === 'entrada' ? 'Suas entradas de dinheiro' : 'Contas a pagar e gastos do mês') + stepHtml() + (tipo === 'entrada' ? '' : recHtml(st.mes)) +
+  return titulo('Lançamentos', tipo === 'entrada' ? 'Suas entradas de dinheiro' : 'Contas a pagar e gastos do mês') + stepHtml() + (tipo === 'entrada' ? '' : lancHojeHtml(st.mes) + recHtml(st.mes)) +
     `<input class="search" id="q" type="search" placeholder="${tipo === 'entrada' ? 'Buscar recebimento…' : 'Buscar despesa…'}" value="${esc(st.q)}" aria-label="Buscar">${canWrite && tipo !== 'entrada' ? '<p class="muted" style="margin:-6px 4px 0">💡 Segure o botão <b>Pagar</b> para pagar com outro valor ou adiar o vencimento.</p>' : ''}
     <div class="card"><div class="stats" style="grid-template-columns:repeat(${labs.length},minmax(0,1fr))">${labs.map(([k,l,c]) => `<button class="stat" data-act="filtro" data-k="${k}" aria-pressed="${st.filtro === k}"><b>${g[k].length}</b><span class="${c}">${brl(sum(g[k]))}</span><em>${l}</em></button>`).join('')}</div></div>
     ${canWrite ? '<div class="g2"><button class="btn ghost" data-act="imp-open">📥 Importar extrato, fatura ou Excel</button><button class="btn ghost" data-act="xls-exp">📗 Exportar para Excel</button></div><button class="btn ghost wide" data-act="mes-limpar">🧹 Limpar o mês e recomeçar</button>' : '<button class="btn ghost wide" data-act="xls-exp">📗 Exportar para Excel</button>'}
@@ -593,17 +593,20 @@ function telaLista(tipo) {
     ${selbarHtml(tipo)}`;
 }
 function telaInicio() {
+  const atalhos = canWrite ? `<div class="g2 atalhos"><button class="btn" data-act="new">➕ Lançar despesa</button><button class="btn ghost" data-act="new-ent">➕ Lançar entrada</button></div>` : '';
+  return `<div class="head">${titulo('Oi, ' + esc(cfg.nome || 'Gessyca') + ' 👋', 'Bora ver como anda o dinheiro?')}<button class="gear" data-act="tab" data-k="config" aria-label="Configurações">⚙️</button></div>` + stepHtml() + hojeHtml(st.mes) + atalhos + agoraHtml(st.mes) + recHtml(st.mes, 1);
+}
+function telaResumo() {
   const all = doMes(st.mes), sai = all.filter((x) => x.tipo !== 'entrada'), prevE = sum(all.filter((x) => x.tipo === 'entrada'));
   const comLimite = Object.values(cfg.tetos || {}).some((t) => +t > 0);
-  return `<div class="head">${titulo('Oi, ' + esc(cfg.nome || 'Gessyca') + ' 👋', 'Bora ver como anda o dinheiro?')}<button class="gear" data-act="tab" data-k="config" aria-label="Configurações">⚙️</button></div>` + stepHtml() + hojeHtml(st.mes) + lancHojeHtml(st.mes) + agoraHtml(st.mes) + semanaHtml(st.mes) + painelHtml(st.mes) +
-    `<div class="card"><div class="head"><h2>🏁 Objetivos</h2><button class="link" data-act="tab" data-k="objetivos">Ver todos</button></div>${obj.length ? obj.slice(0, 2).map(goalHtml).join('') : '<div class="empty">Crie seu primeiro objetivo e acompanhe quanto já guardou.<br><button class="link" data-act="tab" data-k="objetivos">Criar objetivo</button></div>'}</div>` + recHtml(st.mes, 3) +
-    `<button class="card dobra" data-act="tab" data-k="plano"><span>💡 Plano e estratégia de economia</span><b>ver ›</b></button>
-    <div class="card"><div class="head"><h2>${comLimite ? '🎯 Orçamento do mês' : '🧭 Para onde vai o dinheiro'}</h2><button class="link" data-act="tab" data-k="estatisticas">Ver tudo</button></div>${comLimite ? orcHtml(st.mes, 4) : ondeVai(sai, prevE)}</div>`;
+  return titulo('Resumo do mês', 'Os números do mês e para onde vai o dinheiro') + stepHtml() + painelHtml(st.mes) +
+    `<div class="card"><div class="head"><h2>${comLimite ? '🎯 Orçamento do mês' : '🧭 Para onde vai o dinheiro'}</h2><button class="link" data-act="tab" data-k="estatisticas">Ver gráficos</button></div>${comLimite ? orcHtml(st.mes, 4) : ondeVai(sai, prevE)}</div>` +
+    `<button class="card dobra" data-act="tab" data-k="objetivos"><span>🏁 Objetivos</span><b>ver ›</b></button>`;
 }
 
 /* ---------- 2.0: sub-abas, plano, pagar com outro valor, próximos 7 dias ---------- */
 function subnavHtml(t) {
-  const g = GRUPOS.lanc.includes(t) ? [['despesas', '💸 Despesas'], ['recebimentos', '💰 Entradas'], ['calendario', '🗓️ Agenda']] : GRUPOS.analise.includes(t) ? [['estatisticas', '📊 Gráficos'], ['plano', '💡 Plano']] : null;
+  const g = GRUPOS.lanc.includes(t) ? [['despesas', '💸 Despesas'], ['recebimentos', '💰 Entradas'], ['calendario', '🗓️ Agenda']] : GRUPOS.analise.includes(t) ? [['resumo', '📋 Resumo'], ['estatisticas', '📊 Gráficos'], ['plano', '💡 Plano']] : null;
   return g ? `<div class="seg subnav" role="group" aria-label="Seções">${g.map(([k, l]) => `<button type="button" data-act="tab" data-k="${k}" aria-pressed="${k === t}"><b>${l}</b></button>`).join('')}</div>` : '';
 }
 function telaPlano() { return titulo('Plano de economia', 'Sugestão para o dia do pagamento e sinais do mês') + stepHtml() + planoHtml(st.mes) + estrategiaHtml(st.mes); }
@@ -662,7 +665,7 @@ function hojeHtml(m) {
 function lancHojeHtml(m) {
   const hj = hoje(), l = doMes(m).filter((x) => x.tipo !== 'entrada' && !x.imp && !x.grupo && x.venc === hj && x.pago).sort(ordem);
   if (!l.length) return '';
-  return `<div class="card"><div class="head"><h2>📝 Lançado hoje</h2><button class="link" data-act="tab" data-k="despesas">Ver despesas</button></div><div class="rows">${l.slice(0, 6).map(rowHtml).join('')}</div><p class="muted" style="margin:6px 2px 0">Total de hoje: ${brl(sum(l))}. Toque na linha para editar ou excluir.</p></div>`;
+  return `<div class="card"><div class="head"><h2>📝 Lançado hoje</h2></div><div class="rows">${l.slice(0, 6).map(rowHtml).join('')}</div><p class="muted" style="margin:6px 2px 0">Total de hoje: ${brl(sum(l))}. Toque na linha para editar ou excluir.</p></div>`;
 }
 function agoraHtml(m) {
   const sai = doMes(m).filter((x) => x.tipo !== 'entrada' && !x.pago).sort(ordem), atual = m === hoje().slice(0, 7), fim = maisDias(7);
@@ -836,13 +839,13 @@ function telaCal() {
 }
 function render() {
   agendarDepois();
-  $nav.innerHTML = NAV.map(([g, l, ic]) => { const dest = g === 'lanc' ? (st.ultLanc || 'despesas') : g === 'analise' ? (st.ultAn || 'estatisticas') : g; const on = GRUPOS[g] ? GRUPOS[g].includes(st.tab) : st.tab === g;
+  $nav.innerHTML = NAV.map(([g, l, ic]) => { const dest = g === 'lanc' ? (st.ultLanc || 'despesas') : g === 'analise' ? (st.ultAn || 'resumo') : g; const on = GRUPOS[g] ? GRUPOS[g].includes(st.tab) : st.tab === g;
     return `<button data-act="tab" data-k="${dest}" ${on ? 'aria-current="page"' : ''}><svg viewBox="0 0 24 24">${ICON[ic]}</svg>${l}</button>`; }).join('');
   if (loaded < 3) return;
   const t = st.tab;
   const volta = t !== 'inicio' ? `<button class="voltar" data-act="voltar" aria-label="Voltar para a tela anterior">‹ Voltar</button>` : '';
-  $view.innerHTML = volta + subnavHtml(t) + (t === 'plano' ? telaPlano() : t === 'despesas' ? telaLista('saida') : t === 'recebimentos' ? telaLista('entrada') : t === 'objetivos' ? telaObjetivos() : t === 'estatisticas' ? telaEstat() : t === 'calendario' ? telaCal() : t === 'config' ? telaConfig() : telaInicio());
-  $fab.hidden = !canWrite || t === 'config' || t === 'plano';
+  $view.innerHTML = volta + subnavHtml(t) + (t === 'plano' ? telaPlano() : t === 'resumo' ? telaResumo() : t === 'despesas' ? telaLista('saida') : t === 'recebimentos' ? telaLista('entrada') : t === 'objetivos' ? telaObjetivos() : t === 'estatisticas' ? telaEstat() : t === 'calendario' ? telaCal() : t === 'config' ? telaConfig() : telaInicio());
+  $fab.hidden = !canWrite || t === 'config' || t === 'plano' || t === 'resumo' || t === 'inicio';
   $fab.setAttribute('aria-label', t === 'objetivos' ? 'Criar objetivo' : t === 'recebimentos' ? 'Adicionar recebimento' : 'Adicionar despesa');
 }
 function ir(tab, volta) { const novo = okTab(tab) ? tab : 'inicio'; if (GRUPOS.lanc.includes(novo)) st.ultLanc = novo; if (GRUPOS.analise.includes(novo)) st.ultAn = novo; if (novo === 'plano') { st.dobra.plano = true; st.dobra.estrat = true; } if (!volta && novo !== st.tab) { st.pilha.push(st.tab); if (st.pilha.length > 30) st.pilha.shift(); } st.selMode = false; st.sel.clear(); st.tab = novo; st.filtro = 'todas'; st.q = ''; try { if (location.hash.slice(1) !== st.tab) location.hash = st.tab; } catch (e) {} render(); window.scrollTo(0, 0); }
@@ -1656,6 +1659,7 @@ document.addEventListener('click', async (ev) => {
   else if (a === 'mes-hoje') { st.sel.clear(); st.mes = hoje().slice(0,7); st.dia = hoje(); render(); window.scrollTo(0, 0); }
   else if (a === 'filtro') { st.filtro = k; render(); }
   else if (a === 'dia') { st.dia = k; render(); }
+  else if (a === 'new-ent') { $ed._c = { kind: 'novo', tipo: 'entrada', classe: 'fixa', freq: 'mensal', dur: 'sempre', v: {} }; novoForm(); }
   else if (a === 'new') { if (st.tab === 'objetivos') objForm({ nome: '', guardado: 0 }); else { $ed._c = null; novoForm(); } }
   else if (a === 'seg' && el.dataset.n === 'etipo') trocarTipoEdit(el.dataset.k);
   else if (a === 'seg') { const c = lerNovo(); c[el.dataset.n] = k; novoForm(); }
