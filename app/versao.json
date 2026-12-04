@@ -1,1 +1,1 @@
-{"v": 23, "nativo": 3, "nome": "3.2", "novidades": "Versão 3.2: layout reorganizado. O Início ficou enxuto (saldo, próximas contas e atalhos para lançar). Lançamentos reúne Despesas, Entradas e Agenda, com o Lançado hoje. Análise ganhou a aba Resumo com os números do mês."}
+{"v": 24, "nativo": 3, "nome": "3.3", "novidades": "Versão 3.3: o Resumo do mês voltou para o Início, logo abaixo do saldo. Na aba Análise a seção virou Para onde vai. Uma barra fixa no topo do Início e de Lançamentos mostra sempre quanto você ainda tem de saldo."}
